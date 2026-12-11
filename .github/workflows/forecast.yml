@@ -2,8 +2,8 @@ name: 기상청 예보 업데이트 및 홈페이지 배포
 
 on:
   schedule:
-    - cron: "40 20 * * *"   # 매일 05:40 (한국시간)
-    - cron: "40 8 * * *"    # 매일 17:40 (한국시간)
+    - cron: "40 20 * * *"   # 매일 05:40 (한국시간) — 05시 단기예보 발표 후
+    - cron: "40 8 * * *"    # 매일 17:40 (한국시간) — 17시 단기예보·18시 전 중기예보
   push:
     branches: [main]
   workflow_dispatch:
@@ -27,3 +27,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
+          python-version: "3.12"
+      - name: 기상청 예보 받기
+        env:
+          KMA_KEY: ${{ secrets.KMA_KEY }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          OUT: forecast.json
+        run: python scripts/kma_forecast.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
