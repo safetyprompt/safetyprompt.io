@@ -2,7 +2,7 @@
 출처: 기상청 단기예보 조회서비스·중기예보 조회서비스 (공공데이터포털, 공공누리 제1유형)
 필요: 저장소 Secret KMA_KEY = 공공데이터포털 일반 인증키
 """
-import json, os, sys, urllib.parse, urllib.request
+import json, os, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
@@ -20,12 +20,21 @@ BASE = "https://apis.data.go.kr/1360000"
 def key():
     k = os.environ.get("KMA_KEY", "").strip()
     if not k: return None
+    if k.lower().startswith("servicekey="): k = k.split("=", 1)[1]
+    k = k.strip().strip('"').strip("'")
+    print(f"KMA_KEY 길이 {len(k)}자, 형태: {'Encoding' if '%' in k else 'Decoding'}")
     return k if "%" in k else urllib.parse.quote(k, safe="")
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "SafetyPrompt/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        txt = r.read().decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            txt = r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        import re
+        m = re.search(r'"?(errMsg|returnAuthMsg|resultMsg)"?\s*[:>]\s*"?([^"<,}]+)', body)
+        raise RuntimeError(f"HTTP {e.code} {m.group(2).strip() if m else body[:120].strip()}")
     try:
         j = json.loads(txt)
     except Exception:
