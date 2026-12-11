@@ -80,7 +80,7 @@ h1,h2,h3,h4{line-height:1.4}
 <nav class="topnav" aria-label="주요 메뉴"><div class="wrap">
   <a class="logo" href="#top"><i aria-hidden="true"></i>Safety Prompt</a>
   <div class="menu">
-    <a href="#problem">문제</a><a href="#solution">해결</a><a href="#how">원리</a><a href="#prior">선행연구</a><a href="#demo">데모</a><a href="#hw">하드웨어</a><a href="#result">실험결과</a><a href="#compare">비교</a><a href="#limits">검증</a><a href="#refs">참고문헌</a>
+    <a href="#weather">날씨</a><a href="#problem">문제</a><a href="#solution">해결</a><a href="#how">원리</a><a href="#prior">선행연구</a><a href="#demo">데모</a><a href="#hw">하드웨어</a><a href="#result">실험결과</a><a href="#compare">비교</a><a href="#limits">검증</a><a href="#refs">참고문헌</a>
   </div>
   <a class="navcta" href="start.html">앱 실행</a>
 </div></nav>
@@ -108,6 +108,68 @@ h1,h2,h3,h4{line-height:1.4}
 .concl{margin-top:26px;padding:16px 18px;border-left:6px solid var(--red);background:var(--card);font-weight:600}
 @media(max-width:720px){.stats{grid-template-columns:1fr}}
 </style>
+<section class="band wxband" id="weather"><div class="wrap">
+  <p class="kick">현장 날씨 · 매일 자동 업데이트</p>
+  <h2>기상청 10일 예보</h2>
+  <div class="wxtabs" id="wxTabs" role="tablist"></div>
+  <p class="lead" id="wxPlace">기상청 단기예보(오늘~3일 뒤)와 중기예보(4~10일 뒤)를 매일 두 번 받아 와서 보여 줍니다.</p>
+  <div id="wxCalc" class="wxcalc" hidden></div>
+  <div class="scroll"><div id="wxDays" class="wxdays"><div class="rxwait"><b>예보를 불러오는 중</b><span>잠시만 기다려 주세요.</span></div></div></div>
+  <p class="wxsrc" id="wxSrc"></p>
+</div></section>
+<style>
+.wxband{padding-bottom:clamp(28px,4vw,48px)}
+.wxtabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.wxtabs button{font:600 15px/1.4 "IBM Plex Sans KR",sans-serif;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.wxtabs button[aria-selected=true]{background:var(--char);border-color:var(--char);color:#fff}
+.wxdays{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(132px,1fr);gap:10px;padding-bottom:6px}
+.wxd{border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;background:var(--card);display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mut)}
+.wxd.today{border-color:var(--y);box-shadow:0 0 0 1px var(--y) inset}
+.wxd .dt{font-weight:700;color:var(--ink);font-size:15px}
+.wxd .wx{color:var(--ink);font-weight:600;min-height:2.8em;word-break:keep-all;line-height:1.4}
+.wxd .tt{font-family:"JetBrains Mono",monospace;font-size:17px;color:var(--ink);white-space:nowrap}
+.wxd .tt .lo{color:#3D7BFF}.wxd .tt .hi{color:var(--red)}
+.wxd .tg{align-self:flex-start;font-size:11px;font-weight:700;border-radius:999px;padding:0 8px;margin-top:4px;background:color-mix(in srgb,var(--y) 14%,transparent);color:var(--y)}
+.wxd .tg.mid{background:color-mix(in srgb,var(--mut) 16%,transparent);color:var(--mut)}
+.wxd .frz{color:#3D7BFF;font-weight:700}
+.wxsrc{font-size:13px;color:var(--mut);margin-top:10px;word-break:keep-all}
+.wxcalc{border-radius:14px;padding:14px 16px;margin:0 0 14px;background:var(--char);color:#E9EAEC;font-size:15px;word-break:keep-all}
+.wxcalc b{color:#8FB2FF}
+</style>
+<script>
+(function(){
+  const DW="일월화수목금토",box=document.getElementById("wxDays"),tabs=document.getElementById("wxTabs");
+  const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const f1=v=>v==null?"–":(+v).toFixed(Math.abs(v)<10&&v%1?1:0);
+  const todayK=()=>new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+  let J=null,R=[];
+  function show(i){
+    const r=R[i];if(!r)return;try{localStorage.setItem("spRegion",r.id||i)}catch(e){}
+    [...tabs.children].forEach((b,k)=>b.setAttribute("aria-selected",k===i));
+    const c=document.getElementById("wxCalc");
+    if(!r.days||!r.days.length){c.hidden=true;box.innerHTML=`<div class="rxwait"><b>예보 준비 중</b><span>${r.errors&&r.errors.length?"기상청 예보를 아직 받지 못했어요: "+esc(r.errors.join(" / ")):"기상청 예보 자동 수집이 설정되면 이 자리에 10일 예보가 나타납니다."}</span></div>`;document.getElementById("wxSrc").textContent="";return}
+    const t0=todayK();
+    document.getElementById("wxPlace").textContent=`${r.place} · 단기예보 격자 ${r.grid.join(",")} · 중기예보 ${r.mid_land} (기온 ${r.mid_ta})`;
+    box.innerHTML=r.days.map(d=>{const dt=new Date(d.date+"T00:00:00+09:00");const md=`${dt.getMonth()+1}/${dt.getDate()} (${DW[dt.getDay()]})`;
+      const rows=[`습도 ${d.reh==null?"–":d.reh+"%"}`,`강수확률 ${d.pop==null?"–":f1(d.pop)+"%"}`,`강수량 ${d.rain==null?"–":d.rain+" mm"}`,d.snow?`적설 ${d.snow} cm`:null,`최대 풍속 ${d.wind==null?"–":d.wind+" m/s"}`].filter(Boolean);
+      return `<div class="wxd${d.date===t0?" today":""}"><span class="dt">${d.date===t0?"오늘 ":""}${md}</span><span class="wx">${esc(d.wx||"–")}</span><span class="tt"><span class="lo">${f1(d.tmin)}°</span> / <span class="hi">${f1(d.tmax)}°</span></span>${d.tmin<0?'<span class="frz">영하: 동해 주의</span>':""}${rows.map(x=>`<span>${x}</span>`).join("")}<span class="tg${d.src==="중기예보"?" mid":""}">${esc(d.src)}</span></div>`}).join("");
+    document.getElementById("wxSrc").innerHTML=`출처: ${esc(J.source)} · 단기예보 ${esc(r.short_issued||"–")} 발표 · 중기예보 ${esc(r.mid_issued||"–")} 발표 · ${esc(J.license)} · 마지막 업데이트 ${esc(r.checked||J.updated)}${r.errors&&r.errors.length?" · 일부 오류: "+esc(r.errors.join(" / ")):""}`;
+    const fck=24,s=0.25,req=Math.max(14,fck*2/3);let te=0,day=null,last=null;const ds=r.days.filter(d=>d.date>=t0);
+    for(let i=0;i<30;i++){const d=ds[i];const T=d?d.tavg:last;if(T==null)break;last=T;te+=Math.max(T+10,0)/30;if(fck*Math.exp(s*(1-Math.sqrt(28/te)))>=req){day=i+1;break}}
+    c.hidden=!ds.length;
+    c.innerHTML=day?`오늘 <b>${esc(r.name)}</b>에서 슬래브(f<sub>ck</sub> 24 MPa)를 타설하면, 이 예보 기준으로 해체 기준 16 MPa 도달까지 <b>약 ${day}일</b> 걸립니다.${day>ds.length?" (예보 범위 이후는 마지막 날 기온이 이어진다고 가정)":""} 20℃라면 약 4일입니다.`:`오늘 ${esc(r.name)}에서 타설하면 30일 안에 해체 기준 16 MPa에 도달하지 못하는 기온입니다. 보온 양생이 필요합니다.`;
+  }
+  fetch("forecast.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{
+    if(!j){box.innerHTML=`<div class="rxwait"><b>예보 준비 중</b><span>기상청 예보 자동 수집이 설정되면 이 자리에 10일 예보가 나타납니다.</span></div>`;return}
+    J=j;R=j.regions||[{...j,name:"현장",id:"site"}];
+    tabs.innerHTML=R.map((r,i)=>`<button type="button" role="tab" data-i="${i}">${esc(r.name)}</button>`).join("");
+    tabs.onclick=e=>{const i=e.target.dataset.i;if(i!=null)show(+i)};
+    let saved=null;try{saved=localStorage.getItem("spRegion")}catch(e){}
+    const k=R.findIndex(r=>r.id===saved);show(k>=0?k:0);
+  });
+})();
+</script>
+
 <section class="band" id="problem"><div class="wrap">
   <p class="kick">01 문제</p>
   <h2>붕괴는 “덜 굳은 콘크리트”와 “너무 이른 해체”가 만나 일어납니다</h2>
@@ -210,7 +272,7 @@ h1,h2,h3,h4{line-height:1.4}
       혼합재 치환 배합(P300) <b>48 h에도 미도달</b><div class="bar"><span style="width:100%;background:var(--red)"></span></div></div>
     </div>
     <div class="pc">
-      <h3>이 아이디어에 주는 근거</h3>
+      <h3>아이디어에 미친 영향</h3>
       <ul style="font-size:15px">
         <li><b>저온 위험</b>: 겨울철 해체 판단을 날짜로만 하면 위험합니다.</li>
         <li><b>배합 보정</b>: 배합별로 강도–적산온도 관계를 보정해야 합니다.</li>

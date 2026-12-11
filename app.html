@@ -104,6 +104,7 @@ h3{font-size:19px;margin:22px 0 2px}
   <div class="tw"><table><thead><tr><th>날짜</th><th>공종</th><th>작업 위치</th><th></th></tr></thead><tbody id="schB"></tbody></table></div>
   <div class="row"><button id="addS">+ 작업 추가</button><button id="cpS">CSV 복사</button><label class="note" style="align-self:center"><input type="file" id="fS" accept=".csv,text/csv" style="min-height:0;width:auto;border:0"> CSV 불러오기 (날짜,공종,위치)</label></div>
   <h3>② 기상예보 + 현장 실측</h3>
+  <div id="kmaBox" class="note" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px" hidden></div>
   <p class="note">체감온도·풍속을 측정기로 잰 값이 있으면 ‘실측’ 칸에 넣으세요. 예보와 실측 중 더 위험한 값으로 판정해요.</p>
   <div class="tw"><table><thead><tr><th>날짜</th><th>평균기온(℃)</th><th>최고 체감(℃)</th><th>최저기온(℃)</th><th>강수량(mm/일)</th><th>최대 순간풍속(m/s)</th><th>적설(cm)</th><th>실측 체감(℃)</th><th>실측 풍속(m/s)</th></tr></thead><tbody id="fcB"></tbody></table></div>
   <p class="note">기상청 예보가 나오는 범위(오늘~10일 뒤)를 모두 표시해요. 오늘 포함 5일째까지는 단기예보(시간 단위 상세), 그 뒤 10일까지는 중기예보(오전·오후 또는 하루 단위)라서 뒤쪽 날짜일수록 참고용이에요. 자동 예보 연동(기상청 API)은 다음 단계 기능이에요.</p>
@@ -473,6 +474,21 @@ pb.addEventListener("click",e=>{const i=e.target.dataset.pdel;if(i!=null){S.pour
 document.getElementById("addP").addEventListener("click",()=>{const t=ymd(new Date());S.pours.push({name:"새 타설 부위",part:"h",fck:24,cem:"opc",pour:t,strip:addD(t,5),upper:"",boost:0,log:[]});save();renderAll()});
 
 route();if(load())renderAll();else sample("w");
+/* ===== 기상청 예보 자동 반영 (forecast.json: GitHub Actions가 매일 갱신) ===== */
+let KMA=null,KR=[];
+const kreg=()=>{const id=S.kmaRegion||(()=>{try{return localStorage.getItem("spRegion")}catch(e){return null}})();return KR.find(r=>r.id===id)||KR[0]};
+function applyKMA(over){const r=kreg();if(!r||!r.days)return 0;let n=0;
+  for(const d of r.days){const f=S.fc[d.date]=S.fc[d.date]||{};
+    const v={tavg:d.tavg,feel:d.tmax,tmin:d.tmin,rain:d.rain,snow:d.snow};
+    for(const k in v){if(v[k]==null)continue;if(over||f[k]==null||f[k]===""){if(f[k]!==v[k])n++;f[k]=v[k]}}}
+  return n}
+function kmaBox(){const b=document.getElementById("kmaBox");const r=kreg();if(!b||!r)return;b.hidden=false;
+  b.innerHTML=`<b>기상청 예보 자동 반영</b> · 현장 지역 <select id="kmaReg" style="min-height:32px;width:auto;padding:0 6px">${KR.map(x=>`<option value="${esc(x.id)}"${x===r?" selected":""}>${esc(x.name)}</option>`).join("")}</select> ${esc(r.place||"")}<br>단기예보 ${esc(r.short_issued||"–")} 발표, 중기예보 ${esc(r.mid_issued||"–")} 발표 (출처: 기상청, 공공데이터포털 오픈API · 마지막 업데이트 ${esc(r.checked||KMA.updated)})${r.errors&&r.errors.length?"<br>오류: "+esc(r.errors.join(" / ")):""}<br>빈 칸에만 자동으로 채워요. ‘최고 체감’ 칸에는 최고기온이 들어가고, 순간풍속은 기상청 예보에 없어 직접 넣어야 해요. <button id="kmaOver" type="button" style="margin-top:6px">기상청 예보로 모두 덮어쓰기</button>`;
+  document.getElementById("kmaReg").onchange=e=>{S.kmaRegion=e.target.value;save();kmaBox()};
+  document.getElementById("kmaOver").onclick=()=>{const n=applyKMA(true);save();renderAll();kmaBox();flash(document.getElementById("kmaOver"),n+"칸 갱신")}}
+fetch("forecast.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{
+  if(!j)return;KMA=j;KR=j.regions||[{...j,id:"site",name:"현장"}];if(!KR.some(r=>r.days&&r.days.length))return;if(applyKMA(false)){save();renderAll()}kmaBox()});
+
 }
 </script>
 <script>try{if(matchMedia("(display-mode: standalone)").matches||navigator.standalone){const l=document.getElementById("instLink");if(l)l.remove()}}catch(e){}</script>

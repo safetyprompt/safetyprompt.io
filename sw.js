@@ -1,5 +1,5 @@
 /* Safety Prompt 오프라인 지원: 항상 최신 파일을 먼저 받고, 인터넷이 없으면 저장본을 씁니다 */
-const CACHE = "safetyprompt-v1";
+const CACHE = "safetyprompt-v2";
 const SHELL = ["./", "index.html", "app.html", "start.html", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => {
