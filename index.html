@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "IBM Plex San
 .num,code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .wrap{max-width:1160px;margin:0 auto;padding:0 max(5vw,18px)}
 .band{padding:clamp(44px,7vw,88px) 0}
-h2{font-size:clamp(26px,3.6vw,34px);line-height:1.2;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(26px,3.6vw,34px);line-height:1.4;margin:0 0 10px;text-wrap:balance}
 h3{font-size:19px;margin:0 0 6px}
 p{margin:0 0 12px}
 .kick{font-size:14px;font-weight:700;color:var(--mut);margin:0 0 8px}
@@ -36,6 +36,7 @@ td.r,th.r{text-align:right}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--org);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+h1,h2,h3,h4{line-height:1.4}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -45,9 +46,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .hero{background-color:var(--char);color:#F2F2EF;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:32px 32px;border-bottom:1px solid #2a2d31}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px 44px;align-items:center;padding-block:clamp(34px,6vw,72px)}
 .tag{display:inline-block;font-size:13px;font-weight:600;color:#c9ccd1;border:1px solid #3a3e44;border-radius:999px;padding:4px 12px;margin-bottom:18px}
+.nw{white-space:nowrap}
 .hero h1 em{font-style:normal;color:#8FB2FF}
-.hero h1{font-size:clamp(32px,5.2vw,52px);line-height:1.08;margin:0 0 16px;text-wrap:balance}
-.hero p{font-size:18px;max-width:34ch;color:#c9ccd1}
+.hero h1{font-size:clamp(32px,5.2vw,52px);line-height:1.4;margin:0 0 16px;word-break:keep-all}
+.hero p{font-size:18px;color:#c9ccd1;word-break:keep-all}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:10px;font-weight:700;text-decoration:none;border:1px solid #4a4f56;color:#F2F2EF}
 .btn.pri{background:var(--y);border-color:var(--y);color:#fff}
@@ -82,8 +84,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   <div class="wrap">
     <div>
       <span class="tag">2026 AI공과대학 학술제 · Safety Prompt</span>
-      <h1>덜 굳은 콘크리트 위에서 <em>동바리를 빼지 않도록</em></h1>
-      <p>센서로 잰 콘크리트 온도와 기상청 10일 예보로 해체 가능일을 미리 예측하는 붕괴 사전 경보 시스템</p>
+      <h1>덜 굳은 콘크리트<br>위에서 <em>동바리를 <span class="nw">빼지 않도록</span></em></h1>
+      <p>센서로 잰 콘크리트 온도와 기상청 10일 예보로<br>해체 가능일을 미리 예측하는 <span class="nw">붕괴 사전 경보 시스템</span></p>
       <div class="btns"><a class="btn pri" href="app.html">Safety Prompt 앱 실행</a><a class="btn" href="#how">작동 원리 보기</a></div>
     </div>
     <div class="chartcard">
@@ -97,7 +99,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 <style>
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .stat{border-top:2px solid var(--ink);padding:16px 2px 0}
-.stat .big{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:clamp(34px,5vw,50px);line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.stat .big{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:clamp(34px,5vw,50px);line-height:1.4;letter-spacing:-.02em;white-space:nowrap}
 .stat p{color:var(--mut);margin-top:10px;font-size:15px}
 .concl{margin-top:26px;padding:16px 18px;border-left:6px solid var(--red);background:var(--card);font-weight:600}
 @media(max-width:720px){.stats{grid-template-columns:1fr}}
@@ -221,7 +223,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .ctrl label{display:block;font-weight:600;font-size:15px}
 .ctrl .val{float:right;font-family:"JetBrains Mono",monospace}
 input[type=range]{width:100%;min-height:44px;accent-color:var(--y)}
-.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 16px "IBM Plex Sans KR",sans-serif;cursor:pointer}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 16px/1.4 "IBM Plex Sans KR",sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#fff}
 .res{border-radius:14px;padding:16px 18px;font-weight:700;font-size:18px;color:#fff;background:var(--red)}
 .res.ok{background:var(--grn)}
