@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Safety Prompt</title>
+<meta name="theme-color" content="#17191C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -76,17 +80,17 @@ h1,h2,h3,h4{line-height:1.4}
 <nav class="topnav" aria-label="주요 메뉴"><div class="wrap">
   <a class="logo" href="#top"><i aria-hidden="true"></i>Safety Prompt</a>
   <div class="menu">
-    <a href="#problem">문제</a><a href="#solution">해결</a><a href="#how">원리</a><a href="#prior">선행연구</a><a href="#demo">데모</a><a href="#hw">하드웨어</a><a href="#compare">비교</a><a href="#limits">검증</a><a href="#refs">참고문헌</a>
+    <a href="#problem">문제</a><a href="#solution">해결</a><a href="#how">원리</a><a href="#prior">선행연구</a><a href="#demo">데모</a><a href="#hw">하드웨어</a><a href="#result">실험결과</a><a href="#compare">비교</a><a href="#limits">검증</a><a href="#refs">참고문헌</a>
   </div>
-  <a class="navcta" href="app.html">앱 실행</a>
+  <a class="navcta" href="start.html">앱 실행</a>
 </div></nav>
 <header class="hero" id="top">
   <div class="wrap">
     <div>
       <span class="tag">2026 AI공과대학 학술제 · Safety Prompt</span>
-      <h1>덜 굳은 콘크리트의<br><em><span class="nw">붕괴 위험성을</span> <span class="nw">방지할 수 있도록</span></em></h1>
+      <h1>덜 굳은 콘크리트의<br><em><span class="nw">붕괴를</span> <span class="nw">예방할 수 있도록</span></em></h1>
       <p>센서로 잰 콘크리트 온도와 기상청 10일 예보로<br>해체 가능일을 미리 예측하는 <span class="nw">붕괴 사전 경보 시스템</span></p>
-      <div class="btns"><a class="btn pri" href="app.html">Safety Prompt 앱 실행</a><a class="btn" href="#how">작동 원리 보기</a></div>
+      <div class="btns"><a class="btn pri" href="start.html">Safety Prompt 앱 실행</a><a class="btn" href="#how">작동 원리 보기</a></div>
     </div>
     <div class="chartcard">
       <div class="cap"><b>3층 슬래브 강도 발현 예측 (f<sub>ck</sub> 24 MPa)</b><span class="verdict">12/7 해체 예정 → 해체 금지</span></div>
@@ -268,7 +272,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--y)}
       <p class="kick" style="color:#8FB2FF">실제 앱</p>
       <h2>공정표와 센서 기록을 넣으면, 위험한 날을 알려 줍니다</h2>
       <p>데모는 하루 평균기온이 같다고 가정한 계산입니다. 실제 앱은 날짜별 실측 온도와 10일 예보를 이어 계산하고, 공정표 전체를 검사합니다.</p>
-      <div class="btns"><a class="btn pri" href="app.html">Safety Prompt 앱 실행</a></div>
+      <div class="btns"><a class="btn pri" href="start.html">Safety Prompt 앱 실행</a></div>
     </div>
     <ul class="feat">
       <li><b>붕괴 예방·강도</b> 강도 곡선, 해체 기준 도달일, 해체 금지·동해 경고</li>
@@ -305,8 +309,99 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--y)}
 </div></section>
 
 <style>.y{color:var(--grn);font-weight:700}.n{color:var(--mut)}.me{background:color-mix(in srgb,var(--y) 9%,transparent)}</style>
+<section class="band" id="result"><div class="wrap">
+  <p class="kick">07 실험 결과</p>
+  <h2>실제 콘크리트에 센서를 묻고 측정한 결과</h2>
+  <p class="lead" id="rxLead">ESP32 로거가 10분마다 기록한 콘크리트 온도로 적산온도와 추정 강도를 계산합니다. 측정 기록을 올리면 이 자리에 결과가 자동으로 나타납니다.</p>
+  <div id="rx"><div class="rxwait"><b>실험 진행 예정</b><span>측정이 끝나면 온도 기록, 적산온도, 추정 강도, 해체 기준 도달 시각이 여기에 표시됩니다.</span></div></div>
+</div></section>
+<style>
+h2,h3,.lead,.res,.rxstats span{word-break:keep-all}
+.rxwait{border:1px dashed var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px;color:var(--mut)}
+.rxwait b{color:var(--ink);font-size:18px}
+.rxmeta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin:0 0 14px}
+.rxmeta b{color:var(--ink);font-weight:600}
+.rxstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 18px}
+.rxstats div{border-top:2px solid var(--ink);padding-top:10px}
+.rxstats b{display:block;font-family:"JetBrains Mono",monospace;font-size:clamp(22px,3vw,30px);line-height:1.4;white-space:nowrap}
+.rxstats span{font-size:14px;color:var(--mut)}
+.rxcharts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.rxcharts .chartcard{box-shadow:none}
+.rxcharts .fig{height:240px}
+.rxnote{font-size:13px;color:var(--mut);margin-top:12px}
+@media(max-width:820px){.rxstats{grid-template-columns:repeat(2,minmax(0,1fr))}.rxcharts{grid-template-columns:1fr}}
+</style>
+<script>
+(function(){
+  const CEMS={opc:["보통 포틀랜드",0.25],early:["조강 포틀랜드",0.20],blend:["혼합(슬래그·플라이애시)",0.38]};
+  const box=document.getElementById("rx");
+  const toDate=s=>{s=String(s||"").trim().replace(/\//g,"-").replace(" ","T");if(!s)return null;if(/^\d{4}-\d{2}-\d{2}$/.test(s))s+="T00:00";const d=new Date(s.length<=16?s+":00+09:00":s);return isNaN(d)?null:d};
+  const fmt=d=>`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  async function get(u,t){try{const r=await fetch(u+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)return null;return t?await r.text():await r.json()}catch(e){return null}}
+  function parse(txt){
+    const rows=[];for(const line of txt.split(/\r?\n/)){const c=line.split(/[,;\t]/);if(c.length<2)continue;const d=toDate(c[0]);const t=parseFloat(c[1]);if(d&&isFinite(t)&&t>-40&&t<90)rows.push({d,t})}
+    rows.sort((a,b)=>a.d-b.d);return rows;
+  }
+  function line(svg,series,opt){
+    const W=svg.clientWidth||520,H=svg.clientHeight||240,L=40,R=12,T=14,B=28;
+    const t0=opt.x0,t1=opt.x1,ymin=opt.ymin,ymax=opt.ymax;
+    const X=t=>L+(t-t0)/(t1-t0||1)*(W-L-R),Y=v=>T+(1-(v-ymin)/(ymax-ymin||1))*(H-T-B);
+    let g="";const step=opt.ystep;
+    for(let v=Math.ceil(ymin/step)*step;v<=ymax+1e-9;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2c3036"/><text x="${L-6}" y="${Y(v)+4}" fill="#8b9097" font-size="11" text-anchor="end" font-family="JetBrains Mono,monospace">${+v.toFixed(1)}</text>`;
+    const days=(t1-t0)/864e5,n=Math.min(6,Math.max(2,Math.round(days)));
+    for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n,d=new Date(t);g+=`<text x="${X(t)}" y="${H-8}" fill="#8b9097" font-size="11" text-anchor="${i===0?"start":i===n?"end":"middle"}" font-family="JetBrains Mono,monospace">${d.getMonth()+1}/${d.getDate()}${days<3?" "+String(d.getHours()).padStart(2,"0")+"h":""}</text>`}
+    for(const h of opt.hlines||[])if(h.v>=ymin&&h.v<=ymax)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(h.v)}" y2="${Y(h.v)}" stroke="${h.c}" stroke-width="2" ${h.dash?'stroke-dasharray="5 4"':""}/><text x="${L+6}" y="${Y(h.v)-6}" fill="${h.c}" font-size="12" font-weight="700">${h.label}</text>`;
+    for(const s of series)g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" points="${s.pts.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")}"/>`;
+    for(const p of opt.dots||[])g+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="5" fill="#FF8A00" stroke="#1F2226" stroke-width="2"/>`;
+    if(opt.mark)g+=`<line x1="${X(opt.mark)}" x2="${X(opt.mark)}" y1="${T}" y2="${H-B}" stroke="#2F9E44" stroke-width="2" stroke-dasharray="4 3"/>`;
+    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.innerHTML=g;
+  }
+  async function run(){
+    const [ex,csv]=await Promise.all([get("experiment.json"),get("results.csv",true)]);
+    const e=ex||{};const rows=csv?parse(csv):[];
+    if(e.title||e.place){const w=box.querySelector(".rxwait");if(w&&rows.length<2)w.innerHTML=`<b>실험 진행 예정</b><span>${esc(e.title||"")}${e.place?" · "+esc(e.place):""}</span><span>측정이 끝나면 온도 기록, 적산온도, 추정 강도, 해체 기준 도달 시각이 여기에 표시됩니다.</span>`}
+    if(rows.length<2)return;
+    const fck=+e.fck||24,cem=CEMS[e.cement]||CEMS.opc,part=e.part==="v"?"v":"h";
+    const req=part==="h"?Math.max(14,fck*2/3):5;
+    const pour=toDate(e.pour);let start=rows[0].d;const late=pour&&pour<start;if(pour&&pour>start)start=pour;
+    const use=rows.filter(r=>r.d>=start);if(use.length<2)return;
+    let M=0,te=0,reach=null;const temp=[],str=[];let mn=1e9,mx=-1e9,sum=0,wsum=0,frost=false;
+    for(let i=0;i<use.length;i++){
+      const r=use[i];mn=Math.min(mn,r.t);mx=Math.max(mx,r.t);temp.push([+r.d,r.t]);
+      if(i>0){const p=use[i-1];const dt=Math.min((r.d-p.d)/864e5,0.25);const T=(p.t+r.t)/2;M+=Math.max(T+10,0)*dt;sum+=T*dt;wsum+=dt}
+      te=M/30;const f=te<=0?0:fck*Math.exp(cem[1]*(1-Math.sqrt(28/te)));str.push([+r.d,f]);
+      if(r.t<0&&f<5)frost=true;if(!reach&&f>=req)reach=r.d;
+    }
+    const last=use[use.length-1],fNow=str[str.length-1][1],hours=(last.d-start)/36e5;
+    const ok=fNow>=req;
+    const checks=(e.checks||[]).map(c=>({d:toDate(c.time),v:+c.mpa,m:c.method||"실측"})).filter(c=>c.d&&isFinite(c.v));
+    box.innerHTML=`
+      <p class="rxmeta"><span><b>${esc(e.title||"콘크리트 온도 측정")}</b></span>${e.place?`<span>장소 <b>${esc(e.place)}</b></span>`:""}<span>측정 <b>${fmt(start)} ~ ${fmt(last.d)}</b> (${Math.round(hours)}시간)</span><span>기록 <b>${use.length}개</b></span><span>설계기준강도 <b>${fck} MPa</b> · ${cem[0]} · ${part==="h"?"슬래브·보 밑면":"벽·기둥 옆면"}</span></p>
+      <div class="res ${ok?"ok":""}" style="margin-bottom:18px">${ok?`해체 기준 ${req.toFixed(1)} MPa 도달: ${fmt(reach)} (타설 후 ${((reach-start)/864e5).toFixed(1)}일)`:`아직 해체 기준 미달: 추정 ${fNow.toFixed(1)} MPa / 기준 ${req.toFixed(1)} MPa`}<small>${frost?"5 MPa 도달 전에 0℃ 아래로 내려간 기록이 있어 초기 동해 우려가 있습니다.":"측정 기간 동안 초기 동해 조건(5 MPa 전 0℃ 미만)은 없었습니다."}</small></div>
+      <div class="rxstats">
+        <div><b>${(sum/wsum).toFixed(1)}℃</b><span>평균 온도 (최저 ${mn.toFixed(1)} / 최고 ${mx.toFixed(1)})</span></div>
+        <div><b>${M.toFixed(0)}</b><span>적산온도 M (°D·D)</span></div>
+        <div><b>${te.toFixed(1)}일</b><span>20℃ 환산 등가재령</span></div>
+        <div><b>${fNow.toFixed(1)}</b><span>마지막 기록 시점 추정 강도 (MPa)</span></div>
+      </div>
+      <div class="rxcharts">
+        <div class="chartcard"><div class="cap"><b>콘크리트 온도 (℃)</b><span>센서 실측 · 10분 간격</span></div><div class="fig"><svg id="rxT" role="img" aria-label="시간에 따른 콘크리트 온도"></svg></div></div>
+        <div class="chartcard"><div class="cap"><b>추정 압축강도 (MPa)</b><span>적산온도 → 강도 발현식</span></div><div class="fig"><svg id="rxF" role="img" aria-label="시간에 따른 추정 강도"></svg></div>
+        <div class="legend"><span>━ 추정 강도</span><span style="color:#ff6b63">━ 해체 기준 ${req.toFixed(1)} MPa</span>${checks.length?'<span style="color:#FF8A00">● 실측 강도</span>':""}${reach?'<span style="color:#5fd07a">┆ 기준 도달</span>':""}</div></div>
+      </div>
+      <p class="rxnote">계산: M = Σ(θ+10)Δt, 등가재령 tₑ = M/30, f = f<sub>ck</sub>·exp[s(1−√(28/tₑ))] (s = ${cem[1]}). 기록 사이가 6시간 넘게 비면 6시간만 반영했습니다.${late?" 타설 시각 이전의 기록은 없어 첫 기록부터 계산했습니다.":""}${e.note?" "+esc(e.note):""}</p>`;
+    const x0=+start,x1=+last.d;
+    line(document.getElementById("rxT"),[{pts:temp,c:"#E9EAEC"}],{x0,x1,ymin:Math.min(0,Math.floor(mn/5)*5),ymax:Math.max(10,Math.ceil(mx/5)*5),ystep:5,hlines:mn<2?[{v:0,c:"#8FB2FF",label:"0℃",dash:true}]:[]});
+    const ymax=Math.max(req*1.2,fNow*1.1,...checks.map(c=>c.v*1.1));
+    line(document.getElementById("rxF"),[{pts:str,c:"#E9EAEC"}],{x0,x1,ymin:0,ymax,ystep:ymax>30?10:5,hlines:[{v:req,c:"#ff6b63",label:`해체 기준 ${req.toFixed(1)}`}],dots:checks.map(c=>[+c.d,c.v]),mark:reach?+reach:null});
+  }
+  run();
+})();
+</script>
+
 <section class="band" id="compare"><div class="wrap">
-  <p class="kick">07 기존 기술과 비교</p>
+  <p class="kick">08 기존 기술과 비교</p>
   <h2>“현재 강도”가 아니라 “해체 가능일”을 미리 알려 줍니다</h2>
   <p class="lead">온도로 현재 강도를 추정하는 기술은 이미 있습니다<sup><a href="#r10">[10]</a></sup><sup><a href="#r11">[11]</a></sup>. Safety Prompt의 차이는 예보를 이용한 미래 예측과 공정 일정 자동 검증입니다.</p>
   <div class="scroll"><table class="stack"><thead><tr><th>항목</th><th>관리 공시체 시험</th><th>온도센서 강도관리 시스템</th><th class="me">Safety Prompt</th></tr></thead><tbody>
@@ -325,7 +420,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--y)}
 @media(max-width:820px){.vl{grid-template-columns:1fr}}
 </style>
 <section class="band" style="background:var(--card)" id="limits"><div class="wrap">
-  <p class="kick">08 검증과 한계</p>
+  <p class="kick">09 검증과 한계</p>
   <h2>검증한 것과, 아직 보정이 필요한 것</h2>
   <div class="vl">
     <div><h3 style="color:var(--grn)">검증</h3><ol>
@@ -342,7 +437,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--y)}
 </div></section>
 
 <section class="band" id="ai"><div class="wrap">
-  <p class="kick">09 AI 활용 방법론</p>
+  <p class="kick">10 AI 활용 방법론</p>
   <h2>AI가 만들고, 사람이 원문과 손계산으로 검증했습니다</h2>
   <div class="scroll"><table class="stack"><thead><tr><th>단계</th><th>AI 활용</th><th>사람의 검증</th></tr></thead><tbody>
     <tr><td>문제 정의</td><td>사고조사·통계·기준 자료 조사와 요약</td><td>정책브리핑·고시문·보도자료 원문 대조</td></tr>
@@ -361,7 +456,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--y)}
 @media(max-width:720px){.road{grid-template-columns:1fr}}
 </style>
 <section class="band" style="background:var(--card)" id="road"><div class="wrap">
-  <p class="kick">10 로드맵</p>
+  <p class="kick">11 로드맵</p>
   <h2>시제품에서 현장 시스템으로</h2>
   <div class="road">
     <div><b>지금</b><p>웹앱 시제품(강도 예측·해체 판정·위험 일정·다국어 TBM), ESP32 온도 로거</p></div>
@@ -396,7 +491,7 @@ footer b{color:#8FB2FF}
 </div></section>
 
 <footer><div class="wrap">
-  <p style="margin:0"><b>Safety Prompt</b> · 손수미 · 호서대학교 건축토목공학부 건축공학과 · <a href="app.html" style="color:#8FB2FF">앱 실행</a></p>
+  <p style="margin:0"><b>Safety Prompt</b> · 손수미 · 호서대학교 건축토목공학부 건축공학과 · <a href="start.html" style="color:#8FB2FF">앱 실행</a></p>
   <p style="margin:6px 0 0;font-size:14px;color:#bbb">2026 AI공과대학 학술제 · 계산 예시와 데모는 표준식을 사용한 시연용이며 실제 해체 판단을 대신하지 않습니다.</p>
 </div></footer>
 
@@ -454,5 +549,6 @@ const secIO=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){li
 links.forEach(a=>{const t=document.querySelector(a.getAttribute('href'));if(t)secIO.observe(t)});
 }
 </script>
+<script>try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}</script>
 </body>
 </html>

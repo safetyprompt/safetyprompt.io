@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Safety Prompt</title>
+<meta name="theme-color" content="#17191C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Safety Prompt">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Noto+Sans+Khmer&family=Noto+Sans+Myanmar&family=Noto+Sans+Thai&display=swap" rel="stylesheet">
 <style>
@@ -45,7 +51,7 @@ nav a.on{color:var(--ink);border-color:var(--y)}
 nav a{border-bottom-width:3px}
 </style>
 <header><div class="wrap">
-  <div><a class="back" href="index.html">← 소개 페이지</a><h1>Safety Prompt</h1><p>공정표 × 기상예보 × 콘크리트 온도 → 붕괴·기상재해 사전 경보와 TBM 브리핑</p></div>
+  <div><a class="back" href="index.html">← 소개 페이지</a><a class="back" id="instLink" href="start.html" style="margin-left:16px">⤓ 앱 설치</a><h1>Safety Prompt</h1><p>공정표 × 기상예보 × 콘크리트 온도 → 붕괴·기상재해 사전 경보와 TBM 브리핑</p></div>
   <div class="acts"><button id="sW">겨울 샘플</button><button id="sS">여름 샘플</button><button id="clr">비우기</button></div>
 </div></header>
 <nav><div class="wrap">
@@ -469,5 +475,7 @@ document.getElementById("addP").addEventListener("click",()=>{const t=ymd(new Da
 route();if(load())renderAll();else sample("w");
 }
 </script>
+<script>try{if(matchMedia("(display-mode: standalone)").matches||navigator.standalone){const l=document.getElementById("instLink");if(l)l.remove()}}catch(e){}</script>
+<script>try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}</script>
 </body>
 </html>

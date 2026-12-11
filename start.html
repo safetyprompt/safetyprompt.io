@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safety Prompt 앱 실행</title>
+<meta name="theme-color" content="#17191C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Safety Prompt">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--char:#17191C;--blue:#3D7BFF;--hi:#8FB2FF;--line:#33373D;--card:#1F2226;--mut:#a9adb3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:#F2F2EF;font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;background-color:var(--char);
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:32px 32px}
+.wrap{max-width:880px;margin:0 auto;padding:28px max(5vw,18px) 56px}
+a{color:inherit}
+.back{display:inline-flex;gap:6px;color:var(--hi);text-decoration:none;font-size:14px;font-weight:600}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.4;margin:14px 0 6px;word-break:keep-all}
+.sub{color:#c9ccd1;margin:0 0 28px;word-break:keep-all}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.card.rec{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}
+.card h2{font-size:21px;line-height:1.4;margin:0;word-break:keep-all}
+.card p{margin:0;color:#c9ccd1;font-size:15px;word-break:keep-all}
+.badge{align-self:flex-start;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:rgba(61,123,255,.18);color:var(--hi)}
+.btn{display:inline-flex;justify-content:center;align-items:center;min-height:48px;border-radius:12px;padding:0 18px;font:700 16px/1.4 "IBM Plex Sans KR",sans-serif;text-decoration:none;cursor:pointer;border:1px solid #4a4f57;background:transparent;color:#fff;margin-top:auto}
+.btn.pri{background:var(--blue);border-color:var(--blue)}
+.btn:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.how{display:none;margin:2px 0 0;padding:14px 16px;border-radius:12px;background:#15171A;border:1px solid var(--line);font-size:15px}
+.how.on{display:block}
+.how ol{margin:6px 0 0;padding-left:20px}.how li{margin:2px 0}
+.how b{color:#fff}
+.done{display:none;color:#7fd99a;font-weight:700}
+.store{margin-top:28px;border-top:1px solid var(--line);padding-top:18px;color:var(--mut);font-size:14px;word-break:keep-all}
+.store b{color:#ddd}
+@media(max-width:680px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← 소개 페이지</a>
+  <h1>Safety Prompt 앱 실행</h1>
+  <p class="sub">설치 없이 바로 쓰거나, 휴대폰·컴퓨터에 앱으로 설치할 수 있어요. 설치하면 홈 화면 아이콘으로 열리고, 인터넷이 끊겨도 마지막으로 본 화면이 열립니다.</p>
+
+  <div class="cards">
+    <div class="card">
+      <span class="badge">설치 없음</span>
+      <h2>웹에서 바로 실행</h2>
+      <p>지금 쓰는 브라우저에서 바로 열려요. 입력한 공정표와 센서 기록은 이 기기에만 저장됩니다.</p>
+      <a class="btn pri" href="app.html" id="goWeb">바로 실행</a>
+    </div>
+    <div class="card rec" id="installCard">
+      <span class="badge">무료 · 스토어 없이</span>
+      <h2>앱으로 설치</h2>
+      <p id="installDesc">홈 화면에 Safety Prompt 아이콘이 생기고, 주소창 없이 앱처럼 열려요.</p>
+      <button class="btn pri" type="button" id="installBtn">앱 설치하기</button>
+      <p class="done" id="installed">설치되었어요. 홈 화면의 Safety Prompt 아이콘으로 열어 주세요.</p>
+      <div class="how" id="how"></div>
+    </div>
+  </div>
+
+  <p class="store"><b>앱스토어·플레이스토어 출시</b>는 심사와 테스트 기간이 필요해 학술제 이후 단계로 계획하고 있어요. 지금 설치하는 앱은 같은 기능을 그대로 쓰는 웹 앱(PWA)입니다.</p>
+</div>
+<script>
+const ua = navigator.userAgent;
+const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(ua);
+const isSamsung = /SamsungBrowser/.test(ua);
+const isInApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(ua);
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const how = document.getElementById("how"), btn = document.getElementById("installBtn");
+let deferred = null;
+
+if (standalone) location.replace("app.html");
+try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
+
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; btn.textContent = "앱 설치하기"; });
+addEventListener("appinstalled", () => { deferred = null; btn.style.display = "none"; how.classList.remove("on"); document.getElementById("installed").style.display = "block"; });
+
+function guide() {
+  if (isInApp) return `<b>카카오톡·네이버 등 앱 안의 브라우저에서는 설치가 안 돼요.</b><ol><li>오른쪽 위(또는 아래) <b>⋮ / 공유</b> 메뉴를 눌러요.</li><li><b>다른 브라우저로 열기</b>를 골라 ${isIOS ? "Safari" : "Chrome"}로 열어요.</li><li>이 페이지에서 다시 <b>앱 설치하기</b>를 눌러요.</li></ol>`;
+  if (isIOS) return `<b>iPhone·iPad (Safari)</b><ol><li>화면 아래(또는 위)의 <b>공유 버튼 [↑]</b>을 눌러요.</li><li>목록을 내려 <b>홈 화면에 추가</b>를 눌러요.</li><li>오른쪽 위 <b>추가</b>를 누르면 홈 화면에 아이콘이 생겨요.</li></ol>Chrome에서 열었다면 주소창 오른쪽 <b>공유 [↑] → 홈 화면에 추가</b>도 됩니다.`;
+  if (isSamsung) return `<b>삼성 인터넷</b><ol><li>아래쪽 <b>≡ 메뉴</b>를 눌러요.</li><li><b>현재 페이지 추가 → 홈 화면</b>을 골라요.</li></ol>`;
+  if (isAndroid) return `<b>Android (Chrome)</b><ol><li>오른쪽 위 <b>⋮ 메뉴</b>를 눌러요.</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가 → 설치</b>를 골라요.</li></ol>`;
+  return `<b>컴퓨터 (Chrome·Edge)</b><ol><li>주소창 오른쪽 끝의 <b>설치 아이콘(⊕ 또는 모니터 모양)</b>을 눌러요.</li><li>없으면 <b>⋮ 메뉴 → 저장 및 공유 → 앱 설치</b> (Edge는 <b>… → 앱 → 이 사이트를 앱으로 설치</b>)를 골라요.</li></ol>휴대폰에 설치하려면 휴대폰으로 이 페이지를 열어 주세요.`;
+}
+btn.addEventListener("click", async () => {
+  if (deferred) {
+    deferred.prompt();
+    const r = await deferred.userChoice.catch(() => null);
+    deferred = null;
+    if (r && r.outcome === "accepted") return;
+  }
+  how.innerHTML = guide(); how.classList.add("on");
+});
+if (isIOS && !isInApp) document.getElementById("installDesc").textContent = "iPhone은 Safari의 [공유 → 홈 화면에 추가]로 설치해요. 버튼을 누르면 방법이 나와요.";
+</script>
+</body>
+</html>
