@@ -6,12 +6,13 @@ import json, os, sys, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
-PLACE = "충남 아산시 배방읍 (호서대 아산캠퍼스)"
-NX, NY = 62, 109                 # 단기예보 격자 (위경도 36.7366, 127.0747 변환)
-MID_TA_REG = "11C20301"          # 중기기온 지점: 천안
-MID_TA_NAME = "천안"
-MID_LAND_REG = "11C20000"        # 중기육상: 대전·세종·충청남도
-MID_LAND_NAME = "대전·세종·충남"
+# 예보 지역: (id, 탭 이름, 대표 지점, 단기예보 격자 nx, ny, 중기기온 regId, 지점명, 중기육상 regId, 구역명)
+REGIONS = [
+    ("seoul", "서울", "서울특별시 (서울시청)", 60, 127, "11B10101", "서울", "11B00000", "서울·인천·경기"),
+    ("gyeonggi", "경기", "경기도 수원시 (수원시청)", 61, 120, "11B20601", "수원", "11B00000", "서울·인천·경기"),
+    ("chungnam", "충남", "충청남도 천안시 (천안시청)", 62, 110, "11C20301", "천안", "11C20000", "대전·세종·충남"),
+    ("chungbuk", "충북", "충청북도 청주시 (청주시청)", 69, 107, "11C10301", "청주", "11C10000", "충청북도"),
+]
 SITE_URL = os.environ.get("SITE_URL", "")
 OUT = os.environ.get("OUT", "forecast.json")
 BASE = "https://apis.data.go.kr/1360000"
@@ -65,7 +66,7 @@ def pcp(v):
 SKY = {"1": "맑음", "3": "구름많음", "4": "흐림"}
 PTY = {"1": "비", "2": "비/눈", "3": "눈", "4": "소나기"}
 
-def short_term(k, now):
+def short_term(k, now, NX, NY):
     bd, bt = vilage_base(now)
     url = f"{BASE}/VilageFcstInfoService_2.0/getVilageFcst?serviceKey={k}&pageNo=1&numOfRows=1500&dataType=JSON&base_date={bd}&base_time={bt}&nx={NX}&ny={NY}"
     items = get(url)
@@ -102,7 +103,7 @@ def short_term(k, now):
         }
     return out, f"{bd[:4]}-{bd[4:6]}-{bd[6:]} {bt[:2]}:{bt[2:]}"
 
-def mid_term(k, now):
+def mid_term(k, now, MID_TA_REG, MID_LAND_REG):
     tm = mid_base(now)
     ta = get(f"{BASE}/MidFcstInfoService/getMidTa?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&regId={MID_TA_REG}&tmFc={tm}")
     ld = get(f"{BASE}/MidFcstInfoService/getMidLandFcst?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&regId={MID_LAND_REG}&tmFc={tm}")
@@ -129,24 +130,23 @@ def previous():
     except Exception:
         return None
 
-def main():
-    now = datetime.now(KST)
-    k = key()
-    prev = previous()
-    res = {"place": PLACE, "grid": [NX, NY], "mid_ta": MID_TA_NAME, "mid_land": MID_LAND_NAME,
-           "updated": now.strftime("%Y-%m-%d %H:%M"), "source": "기상청 단기예보·중기예보 (공공데이터포털 오픈API)",
-           "license": "공공누리 제1유형 (출처표시)", "short_issued": None, "mid_issued": None, "days": [], "errors": []}
+def one(k, now, reg, prev):
+    rid, name, place, nx, ny, ta, ta_name, land, land_name = reg
+    r = {"id": rid, "name": name, "place": place, "grid": [nx, ny], "mid_ta": ta_name, "mid_land": land_name,
+         "short_issued": None, "mid_issued": None, "days": [], "errors": []}
     days = {}
     if not k:
-        res["errors"].append("KMA_KEY 미설정")
+        r["errors"].append("KMA_KEY 미설정")
     else:
-        for fn, tag in ((mid_term, "mid_issued"), (short_term, "short_issued")):
-            try:
-                o, issued = fn(k, now); days.update(o); res[tag] = issued
-            except Exception as e:
-                res["errors"].append(f"{fn.__name__}: {e}")
+        try:
+            o, r["mid_issued"] = mid_term(k, now, ta, land); days.update(o)
+        except Exception as e:
+            r["errors"].append(f"중기예보: {e}")
+        try:
+            o, r["short_issued"] = short_term(k, now, nx, ny); days.update(o)
+        except Exception as e:
+            r["errors"].append(f"단기예보: {e}")
     today = now.strftime("%Y%m%d")
-    # 오늘 아침 예보에 있던 최저·최고기온 유지 (오후 발표에는 오늘 TMN/TMX가 빠짐)
     if prev and prev.get("days"):
         pmap = {d["date"].replace("-", ""): d for d in prev["days"]}
         for d, v in days.items():
@@ -154,17 +154,25 @@ def main():
             if p and p.get("src") == "단기예보" and v.get("src") == "단기예보" and not v.get("full") and p.get("full"):
                 v["tmin"], v["tmax"] = min(v["tmin"], p["tmin"]), max(v["tmax"], p["tmax"])
     if not days and prev and prev.get("days"):
-        prev["errors"] = res["errors"] + ["새 예보를 받지 못해 이전 예보를 유지"]
-        prev["checked"] = res["updated"]
-        json.dump(prev, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        print("이전 예보 유지:", res["errors"]); return
-    for d in sorted(days):
-        if d < today: continue
-        v = days[d]
-        res["days"].append({"date": f"{d[:4]}-{d[4:6]}-{d[6:]}", **v})
-    res["days"] = res["days"][:11]
+        prev["errors"] = r["errors"] + ["새 예보를 받지 못해 이전 예보를 유지"]
+        prev["days"] = [d for d in prev["days"] if d["date"].replace("-", "") >= today]
+        return prev
+    r["days"] = [{"date": f"{d[:4]}-{d[4:6]}-{d[6:]}", **days[d]} for d in sorted(days) if d >= today][:11]
+    return r
+
+def main():
+    now = datetime.now(KST)
+    k = key()
+    prev = previous() or {}
+    pregs = {r.get("id"): r for r in prev.get("regions", [])}
+    res = {"updated": now.strftime("%Y-%m-%d %H:%M"),
+           "source": "기상청 단기예보·중기예보 (공공데이터포털 오픈API)",
+           "license": "공공누리 제1유형 (출처표시)", "regions": []}
+    for reg in REGIONS:
+        res["regions"].append(one(k, now, reg, pregs.get(reg[0])))
     json.dump(res, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print(f"{len(res['days'])}일 저장, 오류: {res['errors']}")
+    for r in res["regions"]:
+        print(r["name"], len(r["days"]), "일", r["errors"])
 
 if __name__ == "__main__":
     main()
