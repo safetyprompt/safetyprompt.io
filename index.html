@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safety Prompt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 공학 보고서처럼 단정하고 근거로 말한다
+   IDEA: 콘크리트 시험 성적서 + 계측기 화면
+   PICTURE: 강도 발현 곡선 — 실측 실선, 예보 점선, 빨간 해체 기준선
+   COLOUR and TYPE: 콘크리트 차콜·흰 바탕·신호 파랑, 위험은 빨강만 / IBM Plex Sans KR + JetBrains Mono
+   LAYOUT: 차콜 히어로(모눈), 흰 본문 띠, 모바일 한 열 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#151515,#f0f0f0);--mut:light-dark(#5a5a5a,#b4b4b4);--line:light-dark(#e3e3e0,#2f2f2f);--card:light-dark(#f5f5f2,#1c1c1c);--y:#3D7BFF;--char:#17191C;--red:#E0322B;--org:#FF8A00;--grn:#2F9E44}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:110px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.num,code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:1160px;margin:0 auto;padding:0 max(5vw,18px)}
+.band{padding:clamp(44px,7vw,88px) 0}
+h2{font-size:clamp(26px,3.6vw,34px);line-height:1.2;margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 12px}
+.kick{font-size:14px;font-weight:700;color:var(--mut);margin:0 0 8px}
+.lead{color:var(--mut);max-width:68ch;margin-bottom:26px}
+sup a{font-size:12px;color:var(--mut);text-decoration:none;font-family:"JetBrains Mono",monospace}
+sup a:hover{color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{background-color:var(--char);color:#F2F2EF;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:32px 32px;border-bottom:1px solid #2a2d31}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px 44px;align-items:center;padding-block:clamp(34px,6vw,72px)}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:#c9ccd1;border:1px solid #3a3e44;border-radius:999px;padding:4px 12px;margin-bottom:18px}
+.hero h1 em{font-style:normal;color:#8FB2FF}
+.hero h1{font-size:clamp(32px,5.2vw,52px);line-height:1.08;margin:0 0 16px;text-wrap:balance}
+.hero p{font-size:18px;max-width:34ch;color:#c9ccd1}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:10px;font-weight:700;text-decoration:none;border:1px solid #4a4f56;color:#F2F2EF}
+.btn.pri{background:var(--y);border-color:var(--y);color:#fff}
+.chartcard{background:#1F2226;color:#E9EAEC;border:1px solid #33373D;border-radius:16px;padding:16px 16px 10px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.chartcard .cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:13px;margin:0 4px 4px}
+.verdict{background:var(--red);color:#fff;font-weight:700;border-radius:6px;padding:2px 10px}
+.fig{position:relative;height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:#a9adb3;margin:4px 4px 2px}
+.legend i{display:inline-block;width:20px;border-top:3px solid #E9EAEC;vertical-align:middle;margin-right:6px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}.fig{height:250px}}
+</style>
+<style>
+.topnav{position:sticky;top:0;z-index:20;background:rgba(23,25,28,.92);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid #2a2d31;color:#F2F2EF}
+.topnav .wrap{display:flex;align-items:center;gap:18px;min-height:60px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;color:#F2F2EF;text-decoration:none;flex:none}
+.logo i{width:22px;height:22px;border-radius:6px;background:var(--y);display:grid;place-items:center}
+.logo i::after{content:"";width:10px;height:10px;border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.menu{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}.menu::-webkit-scrollbar{display:none}
+.menu a{flex:none;color:#b8bcc2;text-decoration:none;font-size:15px;font-weight:600;padding:8px 10px;border-radius:8px;min-height:40px;display:flex;align-items:center}
+.menu a:hover,.menu a.on{color:#fff;background:rgba(255,255,255,.07)}
+.navcta{flex:none;background:var(--y);color:#fff;text-decoration:none;font-weight:700;font-size:15px;border-radius:9px;padding:0 14px;min-height:40px;display:flex;align-items:center}
+@media(max-width:720px){.topnav .wrap{flex-wrap:wrap;gap:0 10px;padding-block:6px}.logo{order:1}.navcta{order:2;margin-left:auto}.menu{order:3;flex-basis:100%;margin:2px -6px 0}}
+</style>
+<nav class="topnav" aria-label="주요 메뉴"><div class="wrap">
+  <a class="logo" href="#top"><i aria-hidden="true"></i>Safety Prompt</a>
+  <div class="menu">
+    <a href="#problem">문제</a><a href="#solution">해결</a><a href="#how">원리</a><a href="#prior">선행연구</a><a href="#demo">데모</a><a href="#hw">하드웨어</a><a href="#compare">비교</a><a href="#limits">검증</a><a href="#refs">참고문헌</a>
+  </div>
+  <a class="navcta" href="app.html">앱 실행</a>
+</div></nav>
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <span class="tag">2026 AI공과대학 학술제 · Safety Prompt</span>
+      <h1>덜 굳은 콘크리트 위에서 <em>동바리를 빼지 않도록</em></h1>
+      <p>센서로 잰 콘크리트 온도와 기상청 10일 예보로 해체 가능일을 미리 예측하는 붕괴 사전 경보 시스템</p>
+      <div class="btns"><a class="btn pri" href="app.html">Safety Prompt 앱 실행</a><a class="btn" href="#how">작동 원리 보기</a></div>
+    </div>
+    <div class="chartcard">
+      <div class="cap"><b>3층 슬래브 강도 발현 예측 (f<sub>ck</sub> 24 MPa)</b><span class="verdict">12/7 해체 예정 → 해체 금지</span></div>
+      <div class="fig"><svg id="heroChart" role="img" aria-label="타설 후 날짜별 콘크리트 강도 예측 그래프. 12월 7일 예상 강도 14.0 MPa로 해체 기준 16 MPa에 미달하며, 기준 도달은 12월 10일 예상"></svg></div>
+      <div class="legend"><span><i></i>센서 실측 기반</span><span><i style="border-top-style:dashed"></i>예보 기반 예측</span><span><i style="border-color:#E0322B"></i>해체 기준 16 MPa</span></div>
+    </div>
+  </div>
+</header>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stat{border-top:2px solid var(--ink);padding:16px 2px 0}
+.stat .big{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:clamp(34px,5vw,50px);line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.stat p{color:var(--mut);margin-top:10px;font-size:15px}
+.concl{margin-top:26px;padding:16px 18px;border-left:6px solid var(--red);background:var(--card);font-weight:600}
+@media(max-width:720px){.stats{grid-template-columns:1fr}}
+</style>
+<section class="band" id="problem"><div class="wrap">
+  <p class="kick">01 문제</p>
+  <h2>붕괴는 “덜 굳은 콘크리트”와 “너무 이른 해체”가 만나 일어납니다</h2>
+  <p class="lead">건설업은 산재 사망이 가장 많은 업종이고, 최근 대형 붕괴 사고의 조사 결과는 같은 원인을 가리킵니다.</p>
+  <div class="stats">
+    <div class="stat"><div class="big">47%</div><p>2025년 재해조사 대상 사고사망자 605명 중 건설업 286명<sup><a href="#r1">[1]</a></sup></p></div>
+    <div class="stat"><div class="big">15/17</div><p>광주 화정 아이파크(2022): 설계기준강도의 85%에 못 미친 층 수. 하부 3개 층 동바리 조기 철거도 직접 원인<sup><a href="#r2">[2]</a></sup></p></div>
+    <div class="stat"><div class="big">16.9<span style="font-size:.5em"> MPa</span></div><p>인천 검단(2023) 붕괴 구간 강도. 설계기준강도 24 MPa의 85%(20.4 MPa) 미달<sup><a href="#r3">[3]</a></sup></p></div>
+  </div>
+  <p class="concl">2024년 12월 국토교통부는 “콘크리트 강도 부족이 주요 원인 중 하나”라며 거푸집·동바리(KCS 14 20 12)와 한중 콘크리트(KCS 14 20 40) 기준을 개정했습니다.<sup><a href="#r8">[8]</a></sup></p>
+</div></section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;counter-reset:s}
+.step{background:var(--card);border-radius:14px;padding:20px;position:relative}
+.step .ic{width:46px;height:46px;border-radius:12px;background:color-mix(in srgb,var(--y) 12%,transparent);color:var(--y);display:grid;place-items:center;margin-bottom:12px}
+.step .ic svg{width:26px;height:26px}
+.step p{color:var(--mut);font-size:15px;margin:0}
+.step:not(:last-child)::after{content:"→";position:absolute;right:-16px;top:30px;font-size:22px;font-weight:700;color:var(--mut)}
+@media(max-width:720px){.steps{grid-template-columns:1fr}.step:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-24px}}
+</style>
+<section class="band" style="background:var(--card)" id="solution"><div class="wrap">
+  <p class="kick">02 해결</p>
+  <h2>측정하고, 예측하고, 며칠 전에 경고합니다</h2>
+  <p class="lead">지금까지의 온도는 센서가, 앞으로의 온도는 일기예보가 채웁니다. 둘을 이어 “언제 해체해도 되는지”를 계산합니다.</p>
+  <div class="steps">
+    <div class="step" style="background:var(--bg)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z"/><path d="M12 9v7"/></svg></div><h3>1 측정</h3><p>ESP32와 방수 온도센서(DS18B20)를 타설 콘크리트에 묻어 10분마다 온도를 기록합니다.</p></div>
+    <div class="step" style="background:var(--bg)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20l5-7 4 4 5-9 4 5"/><path d="M3 4v16h18"/></svg></div><h3>2 예측</h3><p>실측 온도에 기상청 단기·중기예보(최대 10일)를 이어 적산온도와 강도 곡선을 계산합니다.</p></div>
+    <div class="step" style="background:var(--bg)"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg></div><h3>3 경고</h3><p>공정표의 해체일·상부 타설일이 도달일보다 빠르면 경고하고, 9개 언어 TBM 브리핑에 자동으로 넣습니다.</p></div>
+  </div>
+</div></section>
+
+<style>
+.eqs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:28px}
+.eq{border:1px solid var(--line);border-top:3px solid var(--y);border-radius:12px;padding:16px;background:var(--bg)}
+.eq .f{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:clamp(17px,2vw,20px);margin-bottom:8px;overflow-wrap:anywhere}
+.eq p{font-size:14px;color:var(--mut);margin:0}
+.two{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px}
+.hl{background:color-mix(in srgb,var(--red) 12%,transparent)}
+.hl2{background:color-mix(in srgb,var(--org) 14%,transparent)}
+.ok{background:color-mix(in srgb,var(--grn) 14%,transparent)}
+@media(max-width:820px){.eqs,.two{grid-template-columns:1fr}}
+</style>
+<section class="band" id="how"><div class="wrap">
+  <p class="kick">03 작동 원리</p>
+  <h2>겨울엔 같은 4일이 지나도 기준 강도에 못 미칩니다</h2>
+  <p class="lead">강도는 시간이 아니라 콘크리트가 받은 “온도의 누적”으로 정해집니다. 표준시방서의 적산온도 식과 국제 모델코드의 강도 발현식을 씁니다.</p>
+  <div class="eqs">
+    <div class="eq"><div class="f">M = Σ(θ + 10)·Δt</div><p>적산온도. θ는 콘크리트 일평균온도(℃), Δt는 일. 콘크리트표준시방서 한중콘크리트<sup><a href="#r4">[4]</a></sup>, 현행 KCS 14 20 40<sup><a href="#r7">[7]</a></sup></p></div>
+    <div class="eq"><div class="f">tₑ = M / 30</div><p>20℃에서 며칠 양생한 것과 같은지 나타내는 등가재령(일). 20℃면 하루에 30씩 쌓입니다.</p></div>
+    <div class="eq"><div class="f">f = f<sub>ck</sub>·e<sup>s(1−√(28/tₑ))</sup></div><p>강도 발현식. s = 0.20(조강) / 0.25(보통 포틀랜드) / 0.38(혼합 시멘트). CEB-FIP Model Code 1990<sup><a href="#r9">[9]</a></sup></p></div>
+  </div>
+  <div class="two">
+    <div>
+      <h3>해체 기준 (KCS 14 20 12)<sup><a href="#r6">[6]</a></sup></h3>
+      <table class="stack"><thead><tr><th>부재</th><th>해체 가능 조건</th></tr></thead><tbody>
+        <tr><td>벽·기둥·보 옆면 (수직)</td><td>압축강도 5 MPa 이상</td></tr>
+        <tr><td>슬래브·보 밑면 (수평)</td><td>f<sub>ck</sub>의 2/3 이상이면서 14 MPa 이상</td></tr>
+      </tbody></table>
+      <p style="margin-top:14px;font-size:15px;color:var(--mut)">f<sub>ck</sub> 24 MPa 슬래브 → max(16, 14) = <b style="color:var(--ink)">16 MPa</b>. 14 MPa를 넘었다고 끝이 아닙니다.</p>
+      <p style="font-size:15px;color:var(--mut)">20℃로 일정하면 약 4.1일이면 16 MPa에 도달하지만, 오른쪽 겨울 조건에서는 <b style="color:var(--ink)">9일째</b>에 도달합니다.</p>
+    </div>
+    <div class="scroll">
+      <h3>계산 예시: 12/2 타설, 보온 +3℃</h3>
+      <table><thead><tr><th>날짜</th><th class="r">θ(℃)</th><th>근거</th><th class="r">M</th><th class="r">tₑ</th><th class="r">f(MPa)</th></tr></thead><tbody class="num" style="font-size:14px">
+        <tr><td>12/2</td><td class="r">8</td><td>실측</td><td class="r">18</td><td class="r">0.60</td><td class="r">5.6</td></tr>
+        <tr><td>12/3</td><td class="r">4</td><td>실측</td><td class="r">32</td><td class="r">1.07</td><td class="r">8.6</td></tr>
+        <tr><td>12/4</td><td class="r">3</td><td>실측</td><td class="r">45</td><td class="r">1.50</td><td class="r">10.5</td></tr>
+        <tr><td>12/5</td><td class="r">4.5</td><td>예보</td><td class="r">59.5</td><td class="r">1.98</td><td class="r">12.0</td></tr>
+        <tr><td>12/6</td><td class="r">3.5</td><td>예보</td><td class="r">73</td><td class="r">2.43</td><td class="r">13.2</td></tr>
+        <tr class="hl"><td>12/7 해체 예정</td><td class="r">2</td><td>예보</td><td class="r">85</td><td class="r">2.83</td><td class="r"><b>14.0</b></td></tr>
+        <tr><td>12/8</td><td class="r">2</td><td>예보</td><td class="r">97</td><td class="r">3.23</td><td class="r">14.8</td></tr>
+        <tr class="hl2"><td>12/9 상부 타설</td><td class="r">6</td><td>예보</td><td class="r">113</td><td class="r">3.77</td><td class="r">15.6</td></tr>
+        <tr class="ok"><td>12/10</td><td class="r">6</td><td>예보</td><td class="r">129</td><td class="r">4.30</td><td class="r"><b>16.3</b></td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.paper{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+.pc{background:var(--bg);border-radius:14px;padding:20px;border:1px solid var(--line)}
+.pc .src{font-size:13px;color:var(--mut);margin-bottom:10px}
+.pc ul{margin:0;padding-left:20px}.pc li{margin-bottom:6px}
+.pc .bar{height:12px;border-radius:6px;background:var(--line);margin:4px 0 10px;overflow:hidden}.pc .bar span{display:block;height:100%;background:var(--ink)}
+@media(max-width:820px){.paper{grid-template-columns:1fr}}
+</style>
+<section class="band" style="background:var(--card)" id="prior"><div class="wrap">
+  <p class="kick">04 선행연구</p>
+  <h2>10℃에서도 5 MPa까지 이틀 가까이 걸립니다</h2>
+  <p class="lead">적산온도로 강도 도달 시간을 추정하는 방식은 국내 연구에서 쓰는 방법이며, 같은 온도에서도 배합에 따라 도달 시간이 크게 달라집니다.</p>
+  <div class="paper">
+    <div class="pc">
+      <div class="src">Song YC, Lee TG, Kim YR, Seo CH. J. Korea Inst. Build. Constr. 2018;18(3):259-66<sup><a href="#r5">[5]</a></sup></div>
+      <h3>나트륨계 조강형 혼화제를 사용한 콘크리트의 압축강도발현 특성</h3>
+      <p style="font-size:15px;color:var(--mut)">양생 10℃, 설계기준강도 21~27 MPa, 1종 보통 포틀랜드 시멘트. 적산온도로 추정한 5 MPa 도달 시간:</p>
+      <div style="font-size:14px">C300 일반 혼화제 <b class="num">46 h</b><div class="bar"><span style="width:96%"></span></div>
+      C345 일반 혼화제 <b class="num">40 h</b><div class="bar"><span style="width:83%"></span></div>
+      조강형 혼화제(ePC-B) <b class="num">약 30~31 h</b><div class="bar"><span style="width:64%;background:var(--grn)"></span></div>
+      혼합재 치환 배합(P300) <b>48 h에도 미도달</b><div class="bar"><span style="width:100%;background:var(--red)"></span></div></div>
+    </div>
+    <div class="pc">
+      <h3>이 아이디어에 주는 근거</h3>
+      <ul style="font-size:15px">
+        <li><b>저온 위험</b>: 겨울철 해체 판단을 날짜로만 하면 위험합니다.</li>
+        <li><b>배합 보정</b>: 배합별로 강도–적산온도 관계를 보정해야 합니다.</li>
+        <li><b>방법론</b>: 적산온도 기반 도달 시간 추정은 학계에서 쓰는 방식입니다.</li>
+      </ul>
+      <p style="font-size:14px;color:var(--mut);margin-top:12px">현장 무선 온도계측은 국내에서 2002년부터 적용되었고<sup><a href="#r11">[11]</a></sup>, 온도로 강도를 추정해 탈형 여부를 판단하는 특허도 있습니다<sup><a href="#r10">[10]</a></sup>. 고용노동부 지침은 기상청 예보를 참고해 작업 중지를 판단하도록 정합니다<sup><a href="#r12">[12]</a></sup>.</p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.demo{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:28px;align-items:start}
+.ctrl{display:grid;gap:18px}
+.ctrl label{display:block;font-weight:600;font-size:15px}
+.ctrl .val{float:right;font-family:"JetBrains Mono",monospace}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--y)}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 16px "IBM Plex Sans KR",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#fff}
+.res{border-radius:14px;padding:16px 18px;font-weight:700;font-size:18px;color:#fff;background:var(--red)}
+.res.ok{background:var(--grn)}
+.res small{display:block;font-weight:400;font-size:14px;opacity:.92;margin-top:4px}
+.panel{border:1px solid var(--line);border-radius:16px;padding:12px}
+@media(max-width:820px){.demo{grid-template-columns:1fr}}
+</style>
+<section class="band" id="demo"><div class="wrap">
+  <p class="kick">05 직접 계산해 보기</p>
+  <h2>기온과 보온을 바꾸면 해체 가능일이 달라집니다</h2>
+  <p class="lead">타설 후 5일째 해체 예정인 슬래브입니다. 매일 같은 평균기온이 이어진다고 가정하고 위의 식으로 계산합니다.</p>
+  <div class="demo">
+    <div class="ctrl">
+      <div><label for="t">일평균 기온 <span class="val" id="tv"></span></label><input type="range" id="t" min="-5" max="25" step="1" value="1"></div>
+      <div><label for="b">보온 보정 (천막·열풍기) <span class="val" id="bv"></span></label><input type="range" id="b" min="0" max="10" step="1" value="3"></div>
+      <div><label>설계기준강도 f<sub>ck</sub></label><div class="seg" id="fck"><button type="button" data-v="21" aria-pressed="false">21</button><button type="button" data-v="24" aria-pressed="true">24</button><button type="button" data-v="27" aria-pressed="false">27 MPa</button></div></div>
+      <div class="res" id="res" aria-live="polite"></div>
+    </div>
+    <div class="panel">
+      <div class="fig"><svg id="demoChart" role="img" aria-label="입력한 기온과 보온 조건에 따른 강도 발현 곡선"></svg></div>
+      <p style="font-size:13px;color:var(--mut);margin:6px 4px 0">표준 강도발현식을 쓴 시연용 계산이며, 실제 해체 판단은 공시체 시험과 책임기술자 확인으로 합니다.</p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.hw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.wire{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px}
+@media(max-width:820px){.hw{grid-template-columns:1fr}}
+</style>
+<style>
+.appcta{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;background:var(--char);color:#F2F2EF;border-radius:18px;padding:clamp(22px,4vw,40px);background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:28px 28px}
+.appcta h2{color:#fff}.appcta p{color:#c9ccd1}
+.feat{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.feat li{background:#1F2226;border:1px solid #33373D;border-radius:12px;padding:12px 14px;font-size:15px}
+.feat b{color:#8FB2FF}
+@media(max-width:820px){.appcta{grid-template-columns:1fr}}
+</style>
+<section class="band" id="app" style="padding-top:0"><div class="wrap">
+  <div class="appcta">
+    <div>
+      <p class="kick" style="color:#8FB2FF">실제 앱</p>
+      <h2>공정표와 센서 기록을 넣으면, 위험한 날을 알려 줍니다</h2>
+      <p>데모는 하루 평균기온이 같다고 가정한 계산입니다. 실제 앱은 날짜별 실측 온도와 10일 예보를 이어 계산하고, 공정표 전체를 검사합니다.</p>
+      <div class="btns"><a class="btn pri" href="app.html">Safety Prompt 앱 실행</a></div>
+    </div>
+    <ul class="feat">
+      <li><b>붕괴 예방·강도</b> 강도 곡선, 해체 기준 도달일, 해체 금지·동해 경고</li>
+      <li><b>위험 일정</b> 10일 예보 × 공정표, 강풍·폭염 등 법정 작업중지 기준</li>
+      <li><b>TBM 브리핑</b> 경고가 자동으로 들어간 낭독문, 9개 언어</li>
+      <li><b>센서 연동</b> ESP32 로거의 CSV를 불러와 일평균 온도로 변환</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--card)" id="hw"><div class="wrap">
+  <p class="kick">06 하드웨어</p>
+  <h2>부품비 6만 원대, 소규모 현장도 쓸 수 있습니다</h2>
+  <p class="lead">센서가 10분마다 기록하고, OLED에 현재 온도를 띄우며, 휴대폰으로 접속해 기록을 내려받아 앱에 넣습니다.</p>
+  <div class="hw">
+    <div class="wire"><svg viewBox="0 0 420 250" role="img" aria-label="ESP32에 온도센서와 OLED를 연결한 배선도" style="width:100%;height:auto" font-family="IBM Plex Sans KR,sans-serif" font-size="13">
+      <rect x="150" y="60" width="120" height="140" rx="10" fill="#17191C"/><text x="210" y="125" fill="#8FB2FF" text-anchor="middle" font-weight="700" font-size="16">ESP32</text><text x="210" y="145" fill="#ccc" text-anchor="middle" font-size="11">10분 기록 · Wi-Fi</text>
+      <rect x="10" y="80" width="100" height="60" rx="8" fill="#3D7BFF"/><text x="60" y="106" text-anchor="middle" fill="#fff" font-weight="700">온도센서</text><text x="60" y="124" text-anchor="middle" fill="#fff" font-size="11">DS18B20 방수</text>
+      <line x1="110" y1="110" x2="150" y2="110" stroke="currentColor" stroke-width="2"/><text x="130" y="100" text-anchor="middle" fill="currentColor" font-size="11">GPIO4</text>
+      <rect x="310" y="80" width="100" height="60" rx="8" fill="currentColor" opacity=".08"/><rect x="310" y="80" width="100" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="360" y="106" text-anchor="middle" fill="currentColor" font-weight="700">OLED</text><text x="360" y="124" text-anchor="middle" fill="currentColor" font-size="11">0.96" 온도 표시</text>
+      <line x1="270" y1="110" x2="310" y2="110" stroke="currentColor" stroke-width="2"/><text x="290" y="100" text-anchor="middle" fill="currentColor" font-size="10">SDA21/SCL22</text>
+      <line x1="210" y1="200" x2="210" y2="232" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><text x="210" y="246" text-anchor="middle" fill="currentColor" font-size="12">휴대폰 → log.csv → Safety Prompt 앱</text>
+      <line x1="60" y1="140" x2="60" y2="190" stroke="currentColor" stroke-width="2"/><rect x="20" y="190" width="80" height="26" rx="4" fill="#9a9a9a"/><text x="60" y="208" text-anchor="middle" fill="#151515" font-size="11">콘크리트</text>
+    </svg></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>부품</th><th class="r">수량</th><th class="r">금액</th></tr></thead><tbody>
+      <tr><td>ESP32 DevKitC (WROOM-32D)</td><td class="r num">2</td><td class="r num">15,800</td></tr>
+      <tr><td>DS18B20 방수형 온도센서 모듈</td><td class="r num">3</td><td class="r num">12,900</td></tr>
+      <tr><td>OLED 0.96인치 (SSD1306)</td><td class="r num">1</td><td class="r num">9,600</td></tr>
+      <tr><td>케이스 120×80×40 mm</td><td class="r num">1</td><td class="r num">18,000</td></tr>
+      <tr><td>점퍼 케이블·USB 케이블</td><td class="r num">6</td><td class="r num">4,200</td></tr>
+      <tr><td><b>합계 (VAT 별도, 원)</b></td><td></td><td class="r num"><b>60,500</b></td></tr>
+    </tbody></table><p style="font-size:13px;color:var(--mut);margin-top:8px">디바이스마트 국내 발송 품목 기준, 여분 포함 구성.</p></div>
+  </div>
+</div></section>
+
+<style>.y{color:var(--grn);font-weight:700}.n{color:var(--mut)}.me{background:color-mix(in srgb,var(--y) 9%,transparent)}</style>
+<section class="band" id="compare"><div class="wrap">
+  <p class="kick">07 기존 기술과 비교</p>
+  <h2>“현재 강도”가 아니라 “해체 가능일”을 미리 알려 줍니다</h2>
+  <p class="lead">온도로 현재 강도를 추정하는 기술은 이미 있습니다<sup><a href="#r10">[10]</a></sup><sup><a href="#r11">[11]</a></sup>. Safety Prompt의 차이는 예보를 이용한 미래 예측과 공정 일정 자동 검증입니다.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>항목</th><th>관리 공시체 시험</th><th>온도센서 강도관리 시스템</th><th class="me">Safety Prompt</th></tr></thead><tbody>
+    <tr><td>현재 강도 확인</td><td class="y">○ 시험 시점만</td><td class="y">○ 실시간</td><td class="me y">○ 실시간</td></tr>
+    <tr><td>미래 도달일 예측</td><td class="n">✕</td><td class="n">제한적</td><td class="me y">○ 기상청 예보 연동</td></tr>
+    <tr><td>공정 일정 자동 검증</td><td class="n">✕</td><td class="n">✕</td><td class="me y">○ 해체·상부 타설일 비교</td></tr>
+    <tr><td>도입 비용</td><td>낮음</td><td>높음 (대형 현장 위주)</td><td class="me">부품비 6만 원대</td></tr>
+    <tr><td>외국인 근로자 전달</td><td class="n">✕</td><td class="n">✕</td><td class="me y">○ 9개 언어 TBM</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<style>
+.vl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.vl>div{border-radius:14px;padding:20px;background:var(--bg);border:1px solid var(--line)}
+.vl ol{margin:0;padding-left:20px}.vl li{margin-bottom:8px;font-size:15px}
+@media(max-width:820px){.vl{grid-template-columns:1fr}}
+</style>
+<section class="band" style="background:var(--card)" id="limits"><div class="wrap">
+  <p class="kick">08 검증과 한계</p>
+  <h2>검증한 것과, 아직 보정이 필요한 것</h2>
+  <div class="vl">
+    <div><h3 style="color:var(--grn)">검증</h3><ol>
+      <li>앱 계산값과 손계산이 일치합니다 (타설일 5.6 MPa, 12/7 14.0 MPa, 12/10 16.3 MPa).</li>
+      <li>해체 기준은 현행 KCS 14 20 12를, 적산온도 식은 표준시방서를 그대로 따릅니다<sup><a href="#r4">[4]</a></sup><sup><a href="#r6">[6]</a></sup>.</li>
+      <li>강도식에 평균강도 대신 설계기준강도 f<sub>ck</sub>를 넣어 실제보다 낮게, 즉 안전 측으로 계산합니다.</li>
+    </ol></div>
+    <div><h3 style="color:var(--red)">한계</h3><ol>
+      <li>일반 강도발현식이라 배합마다 오차가 있습니다. 관리 공시체 결과로 계수를 보정해야 합니다<sup><a href="#r5">[5]</a></sup>.</li>
+      <li>예보 기온과 콘크리트 내부 온도는 다릅니다. 지난날은 실측, 앞으로는 예보 + 보온 보정을 쓰고 매일 갱신합니다.</li>
+      <li>최종 해체 판단은 공시체 시험과 책임기술자 확인으로 하며, 이 시스템은 “미리 알려 주는 경보”입니다.</li>
+    </ol></div>
+  </div>
+</div></section>
+
+<section class="band" id="ai"><div class="wrap">
+  <p class="kick">09 AI 활용 방법론</p>
+  <h2>AI가 만들고, 사람이 원문과 손계산으로 검증했습니다</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>단계</th><th>AI 활용</th><th>사람의 검증</th></tr></thead><tbody>
+    <tr><td>문제 정의</td><td>사고조사·통계·기준 자료 조사와 요약</td><td>정책브리핑·고시문·보도자료 원문 대조</td></tr>
+    <tr><td>모델 선정</td><td>적산온도 모델과 강도발현식 비교</td><td>표준시방서·선행연구 확인</td></tr>
+    <tr><td>제작</td><td>바이브코딩으로 웹앱·ESP32 펌웨어 작성</td><td>샘플 데이터로 손계산과 결과 대조</td></tr>
+    <tr><td>번역</td><td>9개 언어 TBM 문구 초안 생성</td><td>원어민·통역 검수 (진행 예정)</td></tr>
+    <tr><td>문서화</td><td>보고서·랜딩 페이지 구성 초안</td><td>수치·출처 전수 확인</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<style>
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.road>div{border-top:3px solid var(--y);background:var(--bg);border-radius:0 0 12px 12px;padding:16px}
+.road b{display:block;font-size:13px;color:var(--mut)}
+.road p{margin:6px 0 0;font-size:15px}
+@media(max-width:720px){.road{grid-template-columns:1fr}}
+</style>
+<section class="band" style="background:var(--card)" id="road"><div class="wrap">
+  <p class="kick">10 로드맵</p>
+  <h2>시제품에서 현장 시스템으로</h2>
+  <div class="road">
+    <div><b>지금</b><p>웹앱 시제품(강도 예측·해체 판정·위험 일정·다국어 TBM), ESP32 온도 로거</p></div>
+    <div><b>다음</b><p>관리 공시체 결과로 배합별 계수 자동 보정, 기상청 API 자동 연동</p></div>
+    <div><b>확장</b><p>동바리 하중·기울기 센서로 타설 중 붕괴 조기경보, BIM·디지털 트윈 연계 졸업연구</p></div>
+  </div>
+</div></section>
+
+<style>
+.refs{list-style:none;padding:0;margin:0;font-size:14px;color:var(--mut)}
+.refs li{padding:6px 0 6px 3em;text-indent:-3em;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.refs li:target{background:color-mix(in srgb,var(--y) 14%,transparent);color:var(--ink)}
+footer{background:var(--char);color:#eee;padding:34px 0}
+footer b{color:#8FB2FF}
+</style>
+<section class="band" id="refs"><div class="wrap">
+  <p class="kick">참고문헌</p>
+  <ol class="refs">
+    <li id="r1">[1] Ministry of Employment and Labor. 2025 occupational accident statistics: fatal accidents subject to accident investigation. Press release. 2026 Mar 31. (in Korean)</li>
+    <li id="r2">[2] Ministry of Land, Infrastructure and Transport. Causes of the Gwangju apartment collapse identified, including unauthorized structural changes. Korea Policy Briefing. 2022 Mar 14. (in Korean)</li>
+    <li id="r3">[3] Newsis. Investigation results of the underground parking lot collapse at the Incheon Geomdan apartment complex. 2023 Jul 5. (in Korean)</li>
+    <li id="r4">[4] Korea Concrete Institute. Concrete Standard Specification. Chapter 14 cold weather concrete. 2009.</li>
+    <li id="r5">[5] Song YC, Lee TG, Kim YR, Seo CH. Compressive Strength Development Properties of Concrete using Sodium based Accelerating Admixtures. Journal of the Korea Institute of Building Construction. 2018 Jun;18(3):259-66. <a href="https://doi.org/10.5345/JKIBC.2018.18.3.259" style="color:inherit">doi:10.5345/JKIBC.2018.18.3.259</a></li>
+    <li id="r6">[6] Ministry of Land, Infrastructure and Transport. KCS 14 20 12 Formwork and Shoring. Standard Specification for Concrete Work. 2023 (partially revised 2024 Dec 30, Notice No. 2024-879). (in Korean)</li>
+    <li id="r7">[7] Ministry of Land, Infrastructure and Transport. KCS 14 20 40 Cold Weather Concrete. Standard Specification for Concrete Work. Partially revised 2024 Dec 30, Notice No. 2024-879. (in Korean)</li>
+    <li id="r8">[8] Ministry of Land, Infrastructure and Transport. Notice No. 2024-879: Partial revision of the Concrete Structure Design Code (KDS 14 20 00) and the Standard Specification for Concrete Work (KCS 14 20 00). 2024 Dec 30. (in Korean)</li>
+    <li id="r9">[9] Comité Euro-International du Béton. CEB-FIP Model Code 1990. London: Thomas Telford; 1993.</li>
+    <li id="r10">[10] Cho HK, Kim HR, inventors; Hyundai Engineering &amp; Construction Co., Ltd., assignee. Concrete curing management system. Korean Patent KR101091870B1 (Publication No. KR20100095135A). 2010. (in Korean)</li>
+    <li id="r11">[11] Curing temperature management of in-placed concrete at early-ages by application of the wireless sensor network. Magazine of the Korea Concrete Institute. 2009;21(2):50-7. (in Korean)</li>
+    <li id="r12">[12] Ministry of Employment and Labor. Standard Safety Work Guidelines for Concrete Work. Notice No. 2025-78. 2025 Dec 1. (in Korean)</li>
+  </ol>
+</div></section>
+
+<footer><div class="wrap">
+  <p style="margin:0"><b>Safety Prompt</b> · 손수미 · 호서대학교 건축토목공학부 건축공학과 · <a href="app.html" style="color:#8FB2FF">앱 실행</a></p>
+  <p style="margin:6px 0 0;font-size:14px;color:#bbb">2026 AI공과대학 학술제 · 계산 예시와 데모는 표준식을 사용한 시연용이며 실제 해체 판단을 대신하지 않습니다.</p>
+</div></footer>
+
+<script>
+{
+const HERO={labels:["12/2","12/3","12/4","12/5","12/6","12/7","12/8","12/9","12/10"],vals:[5.6,8.6,10.5,12.0,13.2,14.0,14.8,15.6,16.3],measured:3,req:16,strip:5,ymax:20};
+function draw(svg,o){
+  const W=svg.clientWidth||600,H=svg.clientHeight||280,narrow=W<480;
+  const L=narrow?34:42,R=12,T=14,B=narrow?30:34;
+  const n=o.vals.length,X=i=>L+(W-L-R)*(i/(n)),Y=v=>T+(H-T-B)*(1-v/o.ymax);
+  const ink=getComputedStyle(svg).color;
+  const pts=o.vals.map((v,i)=>[X(i+1),Y(v)]);
+  const start=[X(0),Y(0)];
+  const m=o.measured;
+  const solid=[start,...pts.slice(0,m)].map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("");
+  const dash=(m>0?pts.slice(m-1):[start,...pts]).map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("");
+  const ticks=[0,5,10,15,20].filter(v=>v<=o.ymax);
+  const step=n>10?(narrow?4:2):(narrow?2:1);
+  let s=`<g font-family="JetBrains Mono,monospace" font-size="11" fill="${ink}">`;
+  ticks.forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${ink}" opacity=".1"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" opacity=".7">${v}</text>`});
+  o.labels.forEach((l,i)=>{if(i%step===0||i===o.strip)s+=`<text x="${X(i+1)}" y="${H-B+18}" text-anchor="${i===n-1?"end":"middle"}" opacity=".7">${l}</text>`});
+  s+=`<text x="${L}" y="${T-2}" opacity=".7">MPa</text></g>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${Y(o.req)}" y2="${Y(o.req)}" stroke="#E0322B" stroke-width="2"/>`;
+  s+=`<text x="${L+6}" y="${Y(o.req)-6}" font-size="12" font-weight="700" fill="#E0322B" font-family="IBM Plex Sans KR,sans-serif">해체 기준 ${o.req.toFixed(o.req%1?1:0)} MPa</text>`;
+  if(o.strip!=null){const x=X(o.strip+1);s+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="#FF8A00" stroke-width="2" stroke-dasharray="4 4"/>`;
+    const sv=o.vals[o.strip];s+=`<circle cx="${x}" cy="${Y(sv)}" r="6" fill="#E0322B" stroke="${getComputedStyle(svg.closest('.chartcard,.panel')).backgroundColor}" stroke-width="2"/>`;
+    const tx=Math.min(x+8,W-R-110);s+=`<text x="${tx}" y="${Math.min(Y(sv)+22,H-B-6)}" font-size="12" font-weight="700" fill="${sv>=o.req?"#2F9E44":"#E0322B"}" font-family="IBM Plex Sans KR,sans-serif">해체 예정 ${sv.toFixed(1)} MPa</text>`}
+  s+=`<path d="${solid}" fill="none" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
+  s+=`<path d="${dash}" fill="none" stroke="${ink}" stroke-width="3" stroke-dasharray="7 6" opacity=".85"/>`;
+  pts.forEach((p,i)=>{if(i<m)s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${ink}"/>`});
+  svg.innerHTML=s;
+}
+const hero=document.getElementById("heroChart");
+const heroRO=new ResizeObserver(()=>draw(hero,HERO));heroRO.observe(hero);
+
+const t=document.getElementById("t"),b=document.getElementById("b"),seg=document.getElementById("fck"),res=document.getElementById("res"),demo=document.getElementById("demoChart");
+let fck=24;
+function sim(avgT,boost,fck){let M=0;const req=Math.max(fck*2/3,14);const vals=[];let reach=null,frost=false;
+  for(let d=1;d<=16;d++){const th=avgT+boost;M+=Math.max(th+10,0);const te=M/30;const f=te>0?fck*Math.exp(.25*(1-Math.sqrt(28/te))):0;
+    if(th<0&&f<5)frost=true;vals.push(+f.toFixed(2));if(reach===null&&f>=req)reach=d}
+  return{vals,reach,req,frost}}
+function update(){
+  const T=+t.value,Bv=+b.value;document.getElementById("tv").textContent=T+" ℃";document.getElementById("bv").textContent="+"+Bv+" ℃";
+  const r=sim(T,Bv,fck);const labels=r.vals.map((_,i)=>"+"+(i+1)+"일");
+  draw(demo,{labels,vals:r.vals,measured:0,req:r.req,strip:4,ymax:Math.max(fck,r.req*1.25)});
+  const ok=r.reach!==null&&r.reach<=5;
+  res.className="res"+(ok?" ok":"");
+  res.innerHTML=(ok?"해체 가능":"해체 금지")+`<small>기준 ${r.req.toFixed(1)} MPa 도달: ${r.reach?("타설 후 "+r.reach+"일째"):"16일 안에 미도달"} · 5일째 예상 ${r.vals[4].toFixed(1)} MPa${r.frost?" · 초기 동해 우려(0℃ 미만)":""}</small>`;
+}
+t.addEventListener("input",update);b.addEventListener("input",update);
+seg.addEventListener("click",e=>{const v=e.target.dataset.v;if(!v)return;fck=+v;seg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===v));update()});
+const demoRO=new ResizeObserver(update);demoRO.observe(demo);
+const links=[...document.querySelectorAll('.menu a')];
+const secIO=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}})},{rootMargin:'-45% 0px -50% 0px'});
+links.forEach(a=>{const t=document.querySelector(a.getAttribute('href'));if(t)secIO.observe(t)});
+}
+</script>
+</body>
+</html>

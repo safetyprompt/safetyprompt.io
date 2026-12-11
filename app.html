@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safety Prompt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Noto+Sans+Khmer&family=Noto+Sans+Myanmar&family=Noto+Sans+Thai&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 현장 게시판처럼 단호하고 짧게
+   IDEA: 공사현장 안전 표지판 + 작업일보
+   PICTURE: 날짜별 위험 등급 보드가 첫 화면
+   COLOUR and TYPE: 안전 황색, 먹색, 경고 주황·적색 / IBM Plex Sans KR
+   LAYOUT: 노란 머리띠, 탭, 한 열 보드 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#151515,#f1f1f1);--mut:light-dark(#5d5d5d,#b3b3b3);--line:light-dark(#e2e2e2,#333);--card:light-dark(#f6f6f4,#1d1d1d);--y:#3D7BFF;--char:#17191C;--l1:#f2c200;--l2:#ff8a00;--l3:#e0322b;--ok:light-dark(#d9d9d9,#3a3a3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Noto Sans Khmer","Noto Sans Myanmar","Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;font-weight:600}
+button.pri{background:var(--y);border-color:var(--y);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--l2);outline-offset:2px}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px 8px;width:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+.note{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background-color:var(--char);color:#F2F2EF;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:32px 32px}
+header p{color:#c9ccd1}
+.back{display:inline-flex;align-items:center;gap:6px;color:#8FB2FF;text-decoration:none;font-size:14px;font-weight:600;margin-bottom:10px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-block:22px 16px}
+h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:700}
+header p{margin:4px 0 0;font-size:16px}
+header .acts{display:flex;flex-wrap:wrap;gap:8px}
+header button{border:1px solid #4a4f56;background:transparent;color:#F2F2EF}
+header button:hover{border-color:#8FB2FF}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:14px 14px 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:4px solid transparent}
+nav a.on{color:var(--ink);border-color:var(--y)}
+nav a{border-bottom-width:3px}
+</style>
+<header><div class="wrap">
+  <div><a class="back" href="index.html">← 소개 페이지</a><h1>Safety Prompt</h1><p>공정표 × 기상예보 × 콘크리트 온도 → 붕괴·기상재해 사전 경보와 TBM 브리핑</p></div>
+  <div class="acts"><button id="sW">겨울 샘플</button><button id="sS">여름 샘플</button><button id="clr">비우기</button></div>
+</div></header>
+<nav><div class="wrap">
+  <a href="#risk" data-v="risk">위험 일정</a><a href="#pour" data-v="pour">붕괴 예방·강도</a><a href="#plan" data-v="plan">공정표·예보 입력</a><a href="#brief" data-v="brief">TBM 브리핑</a><a href="#quick" data-v="quick">빠른 브리핑</a>
+</div></nav>
+
+<style>
+main{padding-block:22px 60px}
+section.v{display:none}section.v.on{display:block}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px}
+.sum{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 18px}
+.sum div{flex:1 1 140px;border:1px solid var(--line);border-top:3px solid var(--y);border-radius:10px;padding:10px 14px}
+.sum b{display:block;font-size:clamp(28px,4vw,36px);line-height:1.1}
+.day{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 18px;padding:16px 0;border-top:1px solid var(--line)}
+.day .d{font-weight:700;font-size:20px;line-height:1.15}.day .d small{display:block;font-size:13px;color:var(--mut);font-weight:400}
+.wx{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.wx span{font-size:13px;background:var(--card);border-radius:20px;padding:3px 10px;white-space:nowrap}
+.wx span.m{outline:2px solid var(--l2)}
+.job{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0}
+.job .why{flex:1 1 260px;font-size:14px;color:var(--mut)}
+.bd{display:inline-block;min-width:44px;text-align:center;font-size:13px;font-weight:700;border-radius:4px;padding:2px 8px;white-space:nowrap;color:#151515}
+.b0{background:var(--ok);color:var(--ink)}.b1{background:var(--l1)}.b2{background:var(--l2)}.b3{background:var(--l3);color:#fff}
+.day button{min-height:40px;margin-top:6px}
+.empty{padding:30px;border:2px dashed var(--line);border-radius:10px;text-align:center;color:var(--mut)}
+@media(max-width:600px){.day{grid-template-columns:1fr}}
+</style>
+<main class="wrap">
+<section class="v" id="v-risk">
+  <h2>앞으로의 위험 일정</h2>
+  <p class="note" id="smpNote"></p>
+  <div class="sum" id="sum"></div>
+  <div id="days"></div>
+</section>
+
+<style>
+.tw{overflow-x:auto;margin:10px 0 8px}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td input,td select{min-height:40px}
+td.x{width:52px}td.x button{min-height:40px;padding:0 10px;border-width:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 26px}
+textarea{min-height:110px;font-size:14px}
+h3{font-size:19px;margin:22px 0 2px}
+</style>
+<section class="v" id="v-plan">
+  <h2>공정표와 기상예보 입력</h2>
+  <p class="note">값을 바꾸면 위험 일정이 바로 다시 계산돼요. 입력한 내용은 이 브라우저에 저장돼요.</p>
+  <h3>① 공정표</h3>
+  <div class="tw"><table><thead><tr><th>날짜</th><th>공종</th><th>작업 위치</th><th></th></tr></thead><tbody id="schB"></tbody></table></div>
+  <div class="row"><button id="addS">+ 작업 추가</button><button id="cpS">CSV 복사</button><label class="note" style="align-self:center"><input type="file" id="fS" accept=".csv,text/csv" style="min-height:0;width:auto;border:0"> CSV 불러오기 (날짜,공종,위치)</label></div>
+  <h3>② 기상예보 + 현장 실측</h3>
+  <p class="note">체감온도·풍속을 측정기로 잰 값이 있으면 ‘실측’ 칸에 넣으세요. 예보와 실측 중 더 위험한 값으로 판정해요.</p>
+  <div class="tw"><table><thead><tr><th>날짜</th><th>평균기온(℃)</th><th>최고 체감(℃)</th><th>최저기온(℃)</th><th>강수량(mm/일)</th><th>최대 순간풍속(m/s)</th><th>적설(cm)</th><th>실측 체감(℃)</th><th>실측 풍속(m/s)</th></tr></thead><tbody id="fcB"></tbody></table></div>
+  <p class="note">기상청 예보가 나오는 범위(오늘~10일 뒤)를 모두 표시해요. 오늘 포함 5일째까지는 단기예보(시간 단위 상세), 그 뒤 10일까지는 중기예보(오전·오후 또는 하루 단위)라서 뒤쪽 날짜일수록 참고용이에요. 자동 예보 연동(기상청 API)은 다음 단계 기능이에요.</p>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0 18px}
+.bar label{flex:1 1 200px;font-size:13px;color:var(--mut)}
+.sheet{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sh{padding:16px 18px;background:var(--char);color:#F2F2EF}
+.sh .wx span{background:#2a2d32;color:#E9EAEC}
+.sh b{font-size:22px;display:block;line-height:1.2}
+.sb{padding:4px 18px 18px}
+.sb h4{margin:18px 0 6px;font-size:17px}
+.sb ul{margin:0;padding-left:20px}
+.ck{list-style:none;padding:0!important}
+.ck label{display:flex;gap:10px;align-items:flex-start;padding:4px 0;cursor:pointer}
+.ck input{width:22px;min-height:22px;height:22px;flex:none;margin-top:2px}
+.tbm{background:var(--card);border-radius:8px;padding:14px 16px;white-space:pre-line;font-size:17px}
+.tbm.t2{margin-top:10px;border-left:6px solid var(--l2)}
+.qk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0 14px}
+.qk label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;cursor:pointer}
+.qk input{width:20px;min-height:20px;height:20px;flex:none}
+.qk.lg{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.tbm.t2 b{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.hz{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.off{margin-top:22px;padding:14px 16px;border:2px dashed var(--line);border-radius:10px}
+</style>
+<section class="v" id="v-brief">
+  <h2>작업 전 TBM 브리핑</h2>
+  <div class="bar"><label>날짜<select id="bDate"></select></label><button id="cpB" class="pri">브리핑 복사</button></div>
+  <p class="note" style="margin:0">외국인 근로자 언어 (여러 개 선택 가능)</p><div class="qk lg" id="bLang"></div>
+  <div id="bOut"></div>
+</section>
+
+<style>
+.pc{border:1px solid var(--line);border-radius:14px;margin:0 0 22px;overflow:hidden}
+.ph{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card)}
+.ph b{font-size:19px}
+.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px 16px 4px}
+.pg div{border-left:4px solid var(--line);padding:2px 10px}
+.pg div.bad{border-color:var(--l3)}.pg div.warn{border-color:var(--l2)}.pg div.ok{border-color:#2f9e44}
+.pg small{display:block;color:var(--mut);font-size:13px}
+.pg strong{font-size:clamp(22px,3.4vw,28px);line-height:1.15;white-space:nowrap}
+.pmsg{margin:8px 16px;padding:10px 12px;border-radius:8px;font-weight:600}
+.pmsg.bad{background:color-mix(in srgb,var(--l3) 16%,transparent)}.pmsg.warn{background:color-mix(in srgb,var(--l2) 18%,transparent)}.pmsg.ok{background:color-mix(in srgb,#2f9e44 16%,transparent)}
+.fig{position:relative;height:260px;margin:6px 10px 4px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px;padding:6px 16px 16px}
+.pin label{font-size:13px;color:var(--mut)}
+details.pd{padding:0 16px 14px}details.pd summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.lg2{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);padding:0 16px}
+.lg2 i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+</style>
+<section class="v" id="v-pour">
+  <h2>붕괴 예방: 콘크리트 강도 예측과 동바리 해체 판정</h2>
+  <p class="note">타설한 콘크리트에 묻은 온도센서 기록(지난날)과 기상청 예보 기온(앞으로)을 적산온도로 바꿔, 해체 기준 강도에 언제 도달하는지 예측해요. 공정표의 해체일·상부 타설일이 그보다 빠르면 경고해요.</p>
+  <div class="row"><button id="addP">+ 타설 부위 추가</button></div>
+  <div id="pours"></div>
+  <details class="note" style="margin-top:8px"><summary style="min-height:44px;display:flex;align-items:center">계산 방법과 기준</summary>
+  <p>① 적산온도 M = Σ(θ + 10)·Δt (KCS 14 20 40 한중콘크리트, θ: 콘크리트 온도 ℃, Δt: 일). ② 20℃ 기준 등가재령 tₑ = M / 30. ③ 강도 f(tₑ) = f<sub>ck</sub> × exp[s(1 − √(28/tₑ))], s = 0.20(조강)·0.25(보통)·0.38(혼합시멘트) (CEB-FIP 강도발현식). ④ 해체 기준(KCS 14 20 12): 슬래브·보 밑면은 f<sub>ck</sub>의 2/3 이상이면서 14 MPa 이상, 벽·기둥·보 옆면은 5 MPa 이상. ⑤ 앞으로의 콘크리트 온도 = 예보 평균기온 + 보온 보정값.</p>
+  <p>시연용 근사 모델이에요. 실제 현장에서는 배합별 강도–적산온도 관계를 관리 공시체로 보정하고, 최종 해체 판단은 공시체 강도시험과 책임기술자 확인으로 해야 해요.</p></details>
+</section>
+
+<section class="v" id="v-quick">
+  <h2>빠른 브리핑</h2>
+  <p class="note">공정표 없이 오늘 공종과 날씨만 골라 바로 브리핑을 만들어요.</p>
+  <h3>공종</h3><div class="qk" id="qW"></div>
+  <h3>날씨</h3><div class="qk" id="qC"></div>
+  <p class="note" style="margin:0">외국인 근로자 언어 (여러 개 선택 가능)</p><div class="qk lg" id="qLang"></div>
+  <div id="qOut"></div>
+</section>
+<p class="note" style="margin-top:40px">판정 기준은 산업안전보건기준에 관한 규칙(폭염 휴식, 철골작업·타워크레인 작업중지 풍속 등), 콘크리트 표준시방서(KCS 14 20 12 거푸집 및 동바리, KCS 14 20 40 한중콘크리트)를 참고한 시연용 규칙이에요. 실제 현장에서는 최신 법령과 현장 안전관리계획을 확인하세요.</p>
+</main>
+
+<script>
+{
+const W=[["earth","토공사·굴착"],["rebar","철근 가공·조립"],["form","거푸집·동바리"],["conc","콘크리트 타설"],["steel","철골 세우기"],["crane","타워크레인 양중"],["scaff","비계 설치·해체"],["high","외부 고소작업"],["weld","용접·용단"],["paint","외부 도장·방수"],["mason","조적·미장"]];
+const WN=Object.fromEntries(W);
+const BASE={earth:"굴착면 붕괴, 장비 협착",rebar:"철근 찔림, 자재 낙하",form:"거푸집 붕괴, 단부 추락",conc:"펌프카 붐 접촉, 거푸집 측압",steel:"고소 추락, 부재 낙하",crane:"양중물 낙하, 협착",scaff:"비계 위 추락, 자재 낙하",high:"단부·개구부 추락",weld:"화재, 감전, 흄",paint:"고소 추락, 유기용제 중독",mason:"자재 운반 요통, 낙하"};
+const LV=["정상","주의","경고","위험"];
+const ge=(v,t)=>v==null||isNaN(v)?0:v>=t[2]?3:v>=t[1]?2:v>=t[0]?1:0;
+const le=(v,t)=>v==null||isNaN(v)?0:v<=t[2]?3:v<=t[1]?2:v<=t[0]?1:0;
+const R=[
+ {w:"*",f:x=>ge(x.feel,[31,33,35]),t:"폭염",hz:"온열질환(열사병·열탈진)",pre:"그늘 휴게시설·냉방장비 점검, 힘든 작업은 오전으로 조정",ck:["체감온도 33℃ 이상: 2시간마다 20분 이상 그늘 휴식","물·식염포도당 비치, 15~20분마다 물 마시기","체감온도 35℃ 이상: 14~17시 옥외 중작업 중지 검토(권고)","신규·고령 근로자 2인 1조, 이상 증상 즉시 보고"],k:"heat"},
+ {w:"*",f:x=>le(x.tmin,[0,-5,-10]),t:"한파",hz:"한랭질환(동상·저체온), 결빙 미끄러짐",pre:"통로 결빙 제거 자재 준비, 작업 시작 시간 조정 검토",ck:["방한복·방한장갑·귀마개 착용","통로·발판 결빙 제거, 모래·염화칼슘 살포","따뜻한 휴게실·음료 준비","난방기 사용 시 일산화탄소 측정·환기"],k:"cold"},
+ {w:"*",f:x=>ge(x.rain,[1,10,30]),t:"강우",hz:"미끄러짐, 가설전선·전동공구 누전 감전",pre:"배수로 정비, 가설전기 점검",ck:["가설전선 접속부 방수, 누전차단기 작동 확인","젖은 손·장갑으로 전동공구 사용 금지","발판·사다리 미끄럼 확인"],k:"rain"},
+ {w:"*",f:x=>ge(x.snow,[1,3,10]),t:"강설",hz:"적설·결빙으로 미끄러짐, 가설물 적설 하중",pre:"제설 장비·인력 확보",ck:["작업 전 통로·발판 제설","가설 구조물 위 적설 제거","차량·장비 저속 운행"],k:"snow"},
+ {w:["earth"],f:x=>ge(x.rain,[10,30,50]),t:"강우",hz:"굴착면·흙막이 붕괴, 토사 유실",pre:"배수펌프·비닐 덮개 준비, 계측 강화",ck:["굴착면 균열·용출수 확인 후 작업","흙막이 계측값 확인","굴착 하부 출입 통제"],k:"earthRain"},
+ {w:["conc"],f:x=>Math.max(ge(x.rain,[1,5,10])),t:"강우",hz:"타설 품질 저하(물·시멘트비 증가), 타설면 유실",pre:"타설 일정 연기 검토, 레미콘 출하 조정, 비닐 보양재 준비",ck:["강우 시 타설 중지·연기 여부 결정","타설면 비닐 보양 준비","펌프카 아웃트리거 지반 확인"],k:"concRain"},
+ {w:["conc"],f:x=>le(x.tmin,[4,0,-5]),t:"저온",hz:"초기 동해, 강도 발현 지연",pre:"일평균 4℃ 이하 예상 시 한중 콘크리트 적용, 보온 양생 자재 준비",ck:["한중 콘크리트 배합·보온 양생 계획 확인","보온 천막·열풍기 준비, 일산화탄소 관리","타설 후 양생 온도 기록"],k:"concCold"},
+ {w:["conc"],f:x=>ge(x.feel,[30,33,35]),t:"고온",hz:"슬럼프 저하·콜드조인트",pre:"서중 콘크리트 적용 검토, 타설 시간을 이른 아침으로 조정",ck:["운반·타설 시간 단축 관리","살수·습윤 양생","작업자 교대 휴식"],k:"concHeat"},
+ {w:["steel"],f:x=>Math.max(ge(x.wind,[5,8,10]),ge(x.rain,[0.5,1,5]),ge(x.snow,[0.5,0.5,1])),t:"악천후",hz:"고소 추락, 부재 흔들림·낙하",pre:"작업중지 기준 해당 시 공정 순연 검토",ck:["풍속 10m/s 이상, 강우 1mm/h 이상, 강설 1cm/h 이상: 철골작업 중지","안전대 부착설비 확인","인양 부재 유도로프 사용"],k:"steel"},
+ {w:["crane"],f:x=>ge(x.wind,[5,8,10]),t:"강풍",hz:"양중물 흔들림·낙하, 크레인 전도",pre:"양중 계획 오전 집중, 강풍 시 대체 일정 준비",ck:["순간풍속 10m/s 초과: 설치·수리·점검·해체 중지","순간풍속 20m/s 초과: 운전 작업 중지","신호수 배치, 유도로프 사용, 하부 출입 통제"],k:"crane"},
+ {w:["scaff","high","form"],f:x=>Math.max(ge(x.wind,[7,10,14]),ge(x.snow,[0.5,1,3])),t:"강풍·적설",hz:"추락, 자재 날림, 발판 결빙",pre:"자재 결속, 강풍 시 고소작업 순연 검토",ck:["안전대 체결 상태 확인","작업발판·자재 결속","강풍(10m/s 이상) 시 고소작업 중지 검토","발판 위 눈·결빙 제거"],k:"height"},
+ {w:["form"],f:x=>ge(x.snow,[1,3,5]),t:"적설",hz:"거푸집·동바리 적설 하중, 붕괴",pre:"타설 전 거푸집 위 제설 계획",ck:["거푸집 위 눈 제거 후 작업","동바리 변형·침하 확인"],k:"formSnow"},
+ {w:["weld"],f:x=>Math.max(ge(x.wind,[4,6,10]),ge(x.rain,[1,3,10])),t:"바람·비",hz:"불티 비산 화재, 젖은 상태 감전",pre:"비산방지포·소화기 준비",ck:["불티 비산방지포 설치, 화재감시자 배치","소화기 비치, 용접 후 30분 잔불 확인","젖은 장갑·의복으로 용접 금지, 자동전격방지기 확인"],k:"weld"},
+ {w:["paint","mason"],f:x=>Math.max(le(x.tmin,[5,0,-5]),ge(x.rain,[0.5,1,5])),t:"저온·강우",hz:"도막·방수·모르타르 동결 및 품질 불량",pre:"기온 5℃ 이하·강우 시 작업 순연 검토",ck:["기온 5℃ 이하 도장·방수 작업 지양","모르타르 보온 및 동결 방지","강우 시 작업면 보양"],k:"finish"}
+];
+const LANG={zh:"中文 · 중국어",vi:"Tiếng Việt · 베트남어",ru:"Русский · 러시아어(고려인·중앙아)",uz:"Oʻzbekcha · 우즈베크어",km:"ខ្មែរ · 캄보디아어",my:"မြန်မာ · 미얀마어",th:"ไทย · 태국어",mn:"Монгол · 몽골어",en:"English · 영어"};
+const HEAD={
+ zh:["今日作业","主要危险","发现异常请立即停工并报告管理人员。注意安全！"],
+ vi:["Công việc hôm nay","Nguy cơ chính","Có bất thường hãy dừng việc và báo quản lý. Làm việc an toàn!"],
+ ru:["Сегодняшние работы","Главные риски","Если что-то не так, остановите работу и сообщите руководителю. Работайте безопасно!"],
+ uz:["Bugungi ishlar","Asosiy xavflar","Muammo bo'lsa, ishni to'xtating va rahbarga xabar bering. Xavfsiz ishlang!"],
+ km:["ការងារថ្ងៃនេះ","គ្រោះថ្នាក់សំខាន់ៗ","បើមានបញ្ហា ឈប់ធ្វើការ ហើយប្រាប់អ្នកគ្រប់គ្រងភ្លាម។ ធ្វើការដោយសុវត្ថិភាព!"],
+ my:["ယနေ့လုပ်ငန်း","အဓိကအန္တရာယ်များ","ပုံမှန်မဟုတ်လျှင် အလုပ်ရပ်ပြီး ကြီးကြပ်သူကို ချက်ချင်းပြောပါ။ ဘေးကင်းစွာ လုပ်ကိုင်ပါ!"],
+ th:["งานวันนี้","อันตรายหลัก","หากพบสิ่งผิดปกติ ให้หยุดงานและแจ้งหัวหน้างานทันที ทำงานอย่างปลอดภัย!"],
+ mn:["Өнөөдрийн ажил","Гол эрсдэлүүд","Хэвийн бус зүйл байвал ажлаа зогсоож, удирдагчдаа даруй мэдэгд. Аюулгүй ажиллаарай!"],
+ en:["Today's work","Main risks","Stop work and tell your supervisor if anything is wrong. Stay safe!"]};
+const WT={
+ zh:["土方开挖","钢筋作业","模板作业","混凝土浇筑","钢结构安装","塔吊吊装","脚手架作业","高处作业","焊接/切割","涂装/防水","砌筑/抹灰"],
+ vi:["Đào đất","Cốt thép","Cốp pha","Đổ bê tông","Lắp dựng thép","Cẩu tháp","Giàn giáo","Làm việc trên cao","Hàn/cắt","Sơn/chống thấm","Xây/trát"],
+ ru:["Земляные работы","Арматурные работы","Опалубка","Бетонирование","Монтаж металлоконструкций","Подъём башенным краном","Леса","Работы на высоте","Сварка/резка","Покраска/гидроизоляция","Кладка/штукатурка"],
+ uz:["Qazish ishlari","Armatura ishlari","Qolip ishlari","Beton quyish","Metall konstruksiya montaji","Minorali kran bilan ko'tarish","Havozalar","Balandlikdagi ishlar","Payvandlash/kesish","Bo'yash/gidroizolyatsiya","G'isht terish/suvoq"],
+ km:["ការជីកដី","ការងារដែកសសៃ","ការងារពុម្ព","ការចាក់បេតុង","ការដំឡើងគ្រឿងដែក","ការលើកដោយស្ទូចប៉ម","រន្ទា","ការងារលើកម្ពស់","ការផ្សារ/កាត់","ការលាបថ្នាំ/ការពារទឹក","ការរៀបឥដ្ឋ/បូក"],
+ my:["မြေတူးခြင်း","သံချောင်းလုပ်ငန်း","ပုံစံခွက်လုပ်ငန်း","ကွန်ကရစ်လောင်းခြင်း","သံထည်တပ်ဆင်ခြင်း","တာဝါကရိန်းဖြင့် မခြင်း","ငြမ်းလုပ်ငန်း","အမြင့်လုပ်ငန်း","ဂဟေဆော်/ဖြတ်","ဆေးသုတ်/ရေလုံ","အုတ်စီ/အင်္ဂတေ"],
+ th:["งานขุดดิน","งานเหล็กเสริม","งานแบบหล่อ","งานเทคอนกรีต","งานติดตั้งโครงเหล็ก","งานยกด้วยทาวเวอร์เครน","งานนั่งร้าน","งานที่สูง","งานเชื่อม/ตัด","งานทาสี/กันซึม","งานก่ออิฐ/ฉาบปูน"],
+ mn:["Шороон ажил","Арматурын ажил","Хэвний ажил","Бетон цутгалт","Ган бүтээц угсралт","Цамхаг краны өргөлт","Шатны ажил","Өндрийн ажил","Гагнуур/огтлол","Будаг/ус тусгаарлалт","Өрлөг/шавардлага"],
+ en:["Excavation","Rebar work","Formwork","Concrete pouring","Steel erection","Tower crane lifting","Scaffolding","Work at height","Welding/cutting","Painting/waterproofing","Masonry/plastering"]};
+const KT={
+heat:{ko:"물·그늘·휴식. 2시간마다 20분 쉬고, 어지러우면 바로 말하세요.",zh:"补水、遮阴、休息。每2小时休息20分钟，头晕请立即报告。",vi:"Nước, bóng râm, nghỉ ngơi. Nghỉ 20 phút mỗi 2 giờ, chóng mặt hãy báo ngay.",ru:"Вода, тень, отдых. Каждые 2 часа отдыхайте 20 минут, при головокружении сразу сообщите.",uz:"Suv, soya, dam olish. Har 2 soatda 20 daqiqa dam oling, boshingiz aylansa darhol xabar bering.",km:"ទឹក ម្លប់ និងសម្រាក។ សម្រាក ២០ នាទី រៀងរាល់ ២ ម៉ោង ហើយប្រាប់ភ្លាមៗ បើវិលមុខ។",my:"ရေ၊ အရိပ်၊ အနားယူ။ ၂ နာရီတိုင်း မိနစ် ၂၀ အနားယူပါ၊ မူးဝေလျှင် ချက်ချင်းပြောပါ။",th:"น้ำ ร่มเงา พักผ่อน พัก 20 นาทีทุก 2 ชั่วโมง หากเวียนหัวให้แจ้งทันที",mn:"Ус, сүүдэр, амралт. 2 цаг тутамд 20 минут амарч, толгой эргэвэл даруй мэдэгдээрэй.",en:"Water, shade, rest. Take a 20-minute break every 2 hours and report dizziness right away."},
+cold:{ko:"얼음 조심, 방한구 착용. 난로를 쓰면 꼭 환기하세요.",zh:"注意结冰路滑，穿戴防寒装备。使用取暖器必须通风。",vi:"Cẩn thận băng trơn, mặc đồ giữ ấm. Dùng lò sưởi phải thông gió.",ru:"Осторожно, гололёд. Носите тёплую спецодежду. При использовании обогревателя проветривайте.",uz:"Muzdan ehtiyot bo'ling, issiq kiyim kiying. Isitgichdan foydalansangiz, shamollating.",km:"ប្រយ័ត្នទឹកកករអិល ហើយពាក់សម្លៀកបំពាក់ការពារត្រជាក់។ ពេលប្រើម៉ាស៊ីនកម្តៅ ត្រូវបើកខ្យល់ចេញចូល។",my:"ရေခဲချော်မှုကို သတိထားပါ၊ အအေးခံဝတ်စုံ ဝတ်ပါ။ အပူပေးစက်သုံးလျှင် လေဝင်လေထွက်ကောင်းအောင်ထားပါ။",th:"ระวังน้ำแข็งลื่น สวมชุดกันหนาว หากใช้เครื่องทำความร้อนต้องระบายอากาศ",mn:"Мөсөн гулгаанаас болгоомжилж, дулаан хувцас өмс. Халаагуур хэрэглэвэл агаар сэлгээ хий.",en:"Watch for ice and wear cold-weather gear. Ventilate when using heaters."},
+rain:{ko:"비 오는 날은 감전 조심. 누전차단기부터 확인하세요.",zh:"雨天易触电。先检查漏电断路器。",vi:"Trời mưa dễ bị điện giật. Kiểm tra cầu dao chống rò trước.",ru:"В дождь высок риск удара током. Сначала проверьте автомат защиты от утечки тока.",uz:"Yomg'irda tok urish xavfi bor. Avval tok sizishidan himoya avtomatini tekshiring.",km:"ពេលភ្លៀង ងាយឆក់ភ្លើង។ ពិនិត្យឧបករណ៍កាត់ចរន្តលេចធ្លាយជាមុនសិន។",my:"မိုးရွာလျှင် ဓာတ်လိုက်နိုင်သည်။ လျှပ်စစ်ယိုစိမ့်ဖြတ်ခလုတ်ကို အရင်စစ်ပါ။",th:"ฝนตกเสี่ยงไฟดูด ตรวจเบรกเกอร์กันไฟรั่วก่อน",mn:"Бороотой үед цахилгаанд цохиулах эрсдэлтэй. Эхлээд гүйдэл алдагдлын таслуурыг шалга.",en:"Rain means shock risk. Check the earth-leakage breaker first."},
+snow:{ko:"눈부터 치우고 작업합니다. 발밑을 확인하세요.",zh:"先清雪再作业。注意脚下。",vi:"Dọn tuyết trước khi làm. Chú ý chỗ đặt chân.",ru:"Перед работой уберите снег. Смотрите под ноги.",uz:"Ishdan oldin qorni tozalang. Oyog'ingiz ostiga qarang.",km:"បោសសម្អាតព្រិលមុនធ្វើការ។ ប្រយ័ត្នជំហានជើង។",my:"အလုပ်မစမီ နှင်းကို ရှင်းပါ။ ခြေလှမ်းကို သတိထားပါ။",th:"กวาดหิมะก่อนเริ่มงาน ระวังการก้าวเดิน",mn:"Ажлын өмнө цасаа цэвэрлэ. Хөлийнхөө доор анхаар.",en:"Clear the snow before work. Watch your footing."},
+earthRain:{ko:"비 온 뒤에는 굴착면 확인 전까지 아래로 들어가지 마세요.",zh:"雨后在检查开挖面前不要进入下方。",vi:"Sau mưa, không xuống dưới khi chưa kiểm tra vách đào.",ru:"После дождя не спускайтесь в котлован, пока не проверят его стенки.",uz:"Yomg'irdan keyin chuqur devori tekshirilmaguncha pastga tushmang.",km:"ក្រោយភ្លៀង កុំចុះទៅក្រោម រហូតដល់ពិនិត្យជញ្ជាំងរណ្តៅជីករួច។",my:"မိုးရွာပြီးနောက် တူးမြောင်းနံရံကို မစစ်ဆေးမီ အောက်သို့ မဆင်းပါနှင့်။",th:"หลังฝนตก ห้ามลงไปด้านล่างจนกว่าจะตรวจผนังบ่อขุดแล้ว",mn:"Борооны дараа нүхний ханыг шалгахаас өмнө доош бүү ор.",en:"After rain, do not go below until the excavation wall is checked."},
+concRain:{ko:"비 예보가 있으면 타설을 미루거나 보양 준비부터 하세요.",zh:"预报有雨时推迟浇筑或先准备覆盖。",vi:"Nếu dự báo mưa, hoãn đổ bê tông hoặc chuẩn bị che phủ trước.",ru:"Если ожидается дождь, перенесите бетонирование или заранее подготовьте укрытие.",uz:"Yomg'ir kutilsa, beton quyishni keyinga qoldiring yoki avval yopqich tayyorlang.",km:"បើមានព្យាករណ៍ភ្លៀង ពន្យារការចាក់បេតុង ឬរៀបចំគម្របជាមុន។",my:"မိုးရွာမည်ဟု ခန့်မှန်းလျှင် ကွန်ကရစ်လောင်းခြင်းကို ရွှေ့ပါ သို့မဟုတ် အဖုံးကို အရင်ပြင်ဆင်ပါ။",th:"หากพยากรณ์ว่าฝนตก ให้เลื่อนการเทคอนกรีตหรือเตรียมผ้าคลุมก่อน",mn:"Бороо орох төлөвтэй бол бетон цутгалтыг хойшлуул эсвэл бүтээлгээ урьдчилан бэлд.",en:"If rain is forecast, postpone pouring or prepare covers first."},
+concCold:{ko:"추운 날 타설은 보온 양생이 핵심입니다. 열풍기 쓸 때 환기하세요.",zh:"低温浇筑要保温养护。使用热风机要通风。",vi:"Đổ bê tông ngày lạnh cần dưỡng hộ giữ nhiệt. Thông gió khi dùng máy sưởi.",ru:"При бетонировании в мороз нужен прогрев. При работе тепловой пушки проветривайте.",uz:"Sovuqda beton quyishda isitib parvarishlash kerak. Isitgich ishlatsangiz, shamollating.",km:"ចាក់បេតុងពេលត្រជាក់ ត្រូវថែទាំដោយរក្សាកម្តៅ។ ពេលប្រើម៉ាស៊ីនកម្តៅ ត្រូវបើកខ្យល់។",my:"အေးသောနေ့တွင် ကွန်ကရစ်ကို အပူထိန်း၍ ပြုစုရမည်။ အပူပေးစက်သုံးလျှင် လေဝင်လေထွက်ထားပါ။",th:"เทคอนกรีตวันที่อากาศหนาวต้องบ่มแบบให้ความร้อน ใช้เครื่องเป่าลมร้อนต้องระบายอากาศ",mn:"Хүйтэнд бетон цутгахад дулаалж арчлах шаардлагатай. Халаагуур хэрэглэвэл агаар сэлгээ хий.",en:"Cold-day pouring needs heated curing. Ventilate when using heaters."},
+concHeat:{ko:"더운 날 타설은 이른 아침에, 빠르게, 촉촉하게.",zh:"高温天要早浇、快浇、保湿养护。",vi:"Ngày nóng đổ sớm, nhanh và giữ ẩm.",ru:"В жару бетонируйте рано утром, быстро и поддерживайте влажность.",uz:"Issiq kunda betonni erta, tez quying va nam saqlang.",km:"ថ្ងៃក្តៅ ចាក់បេតុងពេលព្រឹកព្រលឹម ឱ្យលឿន ហើយរក្សាសំណើម។",my:"ပူသောနေ့တွင် စောစော၊ မြန်မြန် လောင်းပြီး စိုစွတ်အောင်ထားပါ။",th:"วันอากาศร้อน เทแต่เช้า เทให้เร็ว และรักษาความชื้น",mn:"Халуун өдөр эрт, хурдан цутгаж, чийгтэй байлга.",en:"On hot days pour early, fast, and keep it moist."},
+steel:{ko:"바람 초속 10미터가 넘으면 철골작업을 멈춥니다.",zh:"风速超过10米/秒时停止钢结构作业。",vi:"Gió trên 10 m/s thì dừng lắp dựng thép.",ru:"При ветре свыше 10 м/с монтаж металлоконструкций прекращается.",uz:"Shamol 10 m/s dan oshsa, metall konstruksiya montaji to'xtatiladi.",km:"បើខ្យល់លើស ១០ ម៉ែត្រ/វិនាទី ត្រូវឈប់ការដំឡើងគ្រឿងដែក។",my:"လေတိုက်နှုန်း 10 m/s ကျော်လျှင် သံထည်တပ်ဆင်ခြင်းကို ရပ်ပါ။",th:"ลมแรงเกิน 10 ม./วินาที หยุดงานติดตั้งโครงเหล็ก",mn:"Салхи 10 м/с-ээс хэтэрвэл ган бүтээц угсралтыг зогсооно.",en:"Steel erection stops when wind exceeds 10 m/s."},
+crane:{ko:"인양물 아래로 절대 들어가지 마세요. 바람이 세면 신호수 지시를 따르세요.",zh:"绝对不要站在吊物下方。大风时听从信号员指挥。",vi:"Tuyệt đối không đứng dưới vật nâng. Gió mạnh hãy theo người ra hiệu.",ru:"Никогда не стойте под поднятым грузом. При сильном ветре следуйте указаниям сигнальщика.",uz:"Hech qachon ko'tarilgan yuk ostida turmang. Kuchli shamolda signalchiga bo'ysuning.",km:"កុំឈរនៅក្រោមបន្ទុកដែលកំពុងលើកដាច់ខាត។ ពេលខ្យល់ខ្លាំង ធ្វើតាមអ្នកផ្តល់សញ្ញា។",my:"မြှောက်ထားသော ဝန်အောက်တွင် လုံးဝမရပ်ပါနှင့်။ လေပြင်းတိုက်လျှင် အချက်ပြသူ၏ ညွှန်ကြားချက်ကို လိုက်နာပါ။",th:"ห้ามยืนใต้ของที่กำลังยกเด็ดขาด ลมแรงให้ทำตามผู้ให้สัญญาณ",mn:"Өргөж буй ачааны доор хэзээ ч бүү зогс. Хүчтэй салхинд дохиочны зааврыг дага.",en:"Never stand under a lifted load. In strong wind, follow the signal person."},
+height:{ko:"높은 곳에서는 안전대를 항상 걸고, 바람이 세면 내려옵니다.",zh:"高处作业始终挂好安全带，大风时下来。",vi:"Trên cao luôn móc dây an toàn, gió mạnh thì xuống.",ru:"На высоте всегда пристёгивайте страховочную привязь, при сильном ветре спускайтесь.",uz:"Balandlikda doim xavfsizlik kamarini ilib qo'ying, kuchli shamolda pastga tushing.",km:"ធ្វើការលើកម្ពស់ ត្រូវពាក់ខ្សែក្រវាត់សុវត្ថិភាពជានិច្ច ហើយចុះមកវិញពេលខ្យល់ខ្លាំង។",my:"အမြင့်တွင် ဘေးကင်းရေးခါးပတ်ကို အမြဲချိတ်ပါ၊ လေပြင်းတိုက်လျှင် အောက်ဆင်းပါ။",th:"ทำงานที่สูงต้องเกี่ยวเข็มขัดนิรภัยเสมอ ลมแรงให้ลงมา",mn:"Өндөрт хамгаалалтын бүсээ үргэлж зүүж, хүчтэй салхинд доош буу.",en:"Always clip your harness at height, and come down in strong wind."},
+formSnow:{ko:"거푸집 위 눈을 먼저 치우고 동바리를 확인하세요.",zh:"先清除模板上的积雪并检查支撑。",vi:"Dọn tuyết trên cốp pha và kiểm tra cây chống.",ru:"Уберите снег с опалубки и проверьте стойки.",uz:"Qolip ustidagi qorni tozalang va tayanchlarni tekshiring.",km:"បោសព្រិលចេញពីពុម្ពបេតុង ហើយពិនិត្យសសរទ្រ។",my:"ပုံစံခွက်ပေါ်ရှိ နှင်းကို ရှင်းပြီး ထောက်တိုင်များကို စစ်ပါ။",th:"กวาดหิมะออกจากแบบหล่อและตรวจค้ำยัน",mn:"Хэвэн дээрх цасыг цэвэрлэж, тулгуурыг шалга.",en:"Clear snow off the formwork and check the shores."},
+weld:{ko:"불티 방지포와 소화기 확인 후 용접합니다. 젖은 장갑은 금지!",zh:"焊接前检查防火布和灭火器。禁止戴湿手套！",vi:"Kiểm tra bạt chống tia lửa và bình chữa cháy. Cấm găng tay ướt!",ru:"Перед сваркой проверьте защитные экраны и огнетушитель. Мокрые перчатки запрещены!",uz:"Payvandlashdan oldin uchqun to'sig'i va o't o'chirgichni tekshiring. Ho'l qo'lqop taqiqlanadi!",km:"ពិនិត្យរនាំងការពារផ្កាភ្លើង និងបំពង់ពន្លត់អគ្គិភ័យមុនផ្សារ។ ហាមពាក់ស្រោមដៃសើម!",my:"ဂဟေမဆော်မီ မီးပွားကာကွယ်ကာနှင့် မီးသတ်ဘူးကို စစ်ပါ။ စိုနေသောလက်အိတ် မသုံးရ!",th:"ตรวจผ้ากันสะเก็ดไฟและถังดับเพลิงก่อนเชื่อม ห้ามใส่ถุงมือเปียก!",mn:"Гагнахаас өмнө оч хамгаалагч, гал унтраагуураа шалга. Нойтон бээлий хориотой!",en:"Check spark screens and extinguishers before welding. No wet gloves!"},
+finish:{ko:"춥거나 비 오면 마감 품질이 무너집니다. 관리자와 작업 여부를 확인하세요.",zh:"寒冷或下雨会影响施工质量。开工前与管理人员确认。",vi:"Lạnh hoặc mưa làm hỏng hoàn thiện. Hãy hỏi quản lý trước khi làm.",ru:"Холод или дождь портят отделку. Перед началом согласуйте с руководителем.",uz:"Sovuq yoki yomg'ir pardoz sifatini buzadi. Boshlashdan oldin rahbar bilan kelishing.",km:"ត្រជាក់ ឬភ្លៀង ធ្វើឱ្យខូចគុណភាពការងារបញ្ចប់។ សួរអ្នកគ្រប់គ្រងមុនចាប់ផ្តើម។",my:"အအေး သို့မဟုတ် မိုးကြောင့် အပြီးသတ်လုပ်ငန်း အရည်အသွေးပျက်နိုင်သည်။ မစမီ ကြီးကြပ်သူနှင့် အတည်ပြုပါ။",th:"อากาศหนาวหรือฝนทำให้งานเก็บผิวเสีย ยืนยันกับหัวหน้างานก่อนเริ่ม",mn:"Хүйтэн эсвэл бороо өнгөлгөөний чанарыг муутгана. Эхлэхээс өмнө удирдагчтайгаа тохир.",en:"Cold or rain ruins finishes. Confirm with your supervisor before starting."}};
+const WI=Object.fromEntries(W.map(([k],i)=>[k,i]));
+
+let S={sch:[],fc:{},pours:[],sample:""};
+const save=()=>{try{localStorage.setItem("sp3",JSON.stringify(S))}catch(e){}};
+const load=()=>{try{const v=JSON.parse(localStorage.getItem("sp3"));if(v&&v.sch){S=v;S.pours=S.pours||[]}return !!(v&&v.sch)}catch(e){return false}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const DW="일월화수목금토";
+const nice=s=>{if(!s)return"";const d=pd(s);return (d.getMonth()+1)+"월 "+d.getDate()+"일 ("+DW[d.getDay()]+")"};
+const num=v=>v===""||v==null?null:Number(v);
+
+function sample(kind){
+  const t=new Date();const seq=kind==="w"?
+   [["rebar","3층 슬래브"],["crane","3층 슬래브"],["form","3층 벽체"],["conc","3층 슬래브"],["scaff","외부 남측면"],["steel","옥탑 철골"],["weld","옥탑 철골"],["rebar","4층 슬래브"],["conc","4층 슬래브"],["paint","지하 외벽 방수"],["form","4층 벽체"],["crane","5층 자재 양중"],["conc","5층 슬래브"]]:
+   [["earth","부지 동측 터파기"],["rebar","기초"],["conc","기초"],["form","1층 벽체"],["crane","1층 자재 양중"],["high","외부 남측면"],["weld","1층 철골 보"],["conc","1층 슬래브"],["scaff","외부 북측면"],["mason","1층 내벽"],["form","2층 벽체"],["rebar","2층 슬래브"],["conc","2층 슬래브"]];
+  const wx=kind==="w"?
+   [[6,-3,0,3,0],[5,-4,0,9,0],[4,-6,0,6,4],[5,-7,0,4,0],[8,-2,0,12,0],[7,-1,0,11,0],[6,0,2,6,0],[9,1,0,4,0],[7,-1,12,5,0],[4,-3,0,3,0],[3,-5,0,8,2]]:
+   [[31,24,35,4,0],[34,25,0,3,0],[36,26,0,2,0],[33,24,0,6,0],[32,24,0,11,0],[35,25,0,8,0],[30,23,4,7,0],[29,22,15,5,0],[33,24,0,9,0],[34,25,0,3,0],[30,24,20,6,0]];
+  S={sch:[],fc:{},pours:[],sample:kind==="w"?"겨울 골조공사 13일(가상, 마지막 2일은 예보 범위 밖)":"여름 기초·골조공사 13일(가상, 마지막 2일은 예보 범위 밖)"};
+  for(let i=0;i<seq.length;i++){const d=new Date(t);d.setDate(t.getDate()+i);const k=ymd(d);
+    S.sch.push({date:k,work:seq[i][0],loc:seq[i][1]});
+    if(i<wx.length){const[a,b,c,e,f]=wx[i];S.fc[k]={tavg:Math.round((a+b)/2*10)/10,feel:a,tmin:b,rain:c,wind:e,snow:f,mfeel:null,mwind:null}}}
+  if(kind==="s"){const k=S.sch[5].date;S.fc[k].mfeel=38.5}
+  if(kind==="w"){const k=S.sch[1].date;S.fc[k].mwind=11.2}
+  S.pours=samplePours(kind);
+  save();renderAll();
+}
+
+const HZ=10;
+const hzDates=()=>{const t=new Date();return Array.from({length:HZ+1},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()+i);return ymd(d)})};
+const dIdx=k=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((pd(k)-t)/864e5)};
+const inHz=k=>{const i=dIdx(k);return i>=0&&i<=HZ};
+const fcType=k=>{const i=dIdx(k);return i<=4?"단기예보":i<=7?"중기예보(오전·오후)":"중기예보(하루 단위)"};
+const dates=()=>[...new Set(S.sch.map(r=>r.date).filter(Boolean))].sort();
+const jobDates=()=>dates().filter(inHz);
+function eff(fc){fc=fc||{};const f=num(fc.feel),mf=num(fc.mfeel),w=num(fc.wind),mw=num(fc.mwind);
+  return{feel:mf!=null?Math.max(f??-99,mf):f,tmin:num(fc.tmin),rain:num(fc.rain),wind:mw!=null?Math.max(w??0,mw):w,snow:num(fc.snow),meas:mf!=null||mw!=null};}
+function judge(work,x){const hits=[];for(const r of R){if(r.w!=="*"&&!r.w.includes(work))continue;const l=r.f(x);if(l>0)hits.push({r,l})}
+  hits.sort((a,b)=>b.l-a.l);return{lv:hits.length?hits[0].l:0,hits}}
+const wxChips=(x,fc)=>{const a=[];const m=(v,mv,u,lab)=>a.push(`<span${mv!=null?' class="m"':""}>${lab} ${v??"-"}${u}${mv!=null?" (실측)":""}</span>`);
+  m(x.feel,num(fc&&fc.mfeel),"℃","체감");a.push(`<span>최저 ${x.tmin??"-"}℃</span>`);a.push(`<span>강수 ${x.rain??"-"}mm</span>`);m(x.wind,num(fc&&fc.mwind),"m/s","순간풍속");if(x.snow)a.push(`<span>적설 ${x.snow}cm</span>`);return a.join("")};
+
+function renderRisk(){
+  const ds=hzDates();const box=document.getElementById("days");const out=dates().filter(d=>!inHz(d));
+  document.getElementById("smpNote").textContent=S.sample?`샘플 데이터: ${S.sample}. 공정표·예보 입력 탭에서 직접 바꿀 수 있어요.`:"";
+  if(!S.sch.length){box.innerHTML='<div class="empty">공정표가 비어 있어요. 위의 샘플을 불러오거나 ‘공정표·예보 입력’에서 작업을 추가하세요.</div>';document.getElementById("sum").innerHTML="";return}
+  const cnt=[0,0,0,0];
+  box.innerHTML=ds.map(d=>{const fc=S.fc[d];const x=eff(fc);const jobs=S.sch.filter(r=>r.date===d);let mx=0;const noFc=!fc||Object.values(fc).every(v=>v==null||v==="");
+    const rows=jobs.map(j=>{const g=judge(j.work,x);mx=Math.max(mx,g.lv);const why=g.hits.length?g.hits.slice(0,2).map(h=>h.r.t+": "+h.r.hz).join(" · "):"특이 기상 위험 없음";
+      return `<div class="job"><span class="bd b${g.lv}">${LV[g.lv]}</span><b>${esc(WN[j.work]||j.work)}</b><span class="note">${esc(j.loc)}</span><span class="why">${esc(why)}</span></div>`}).join("");
+    const pa=pourAlerts(d);pa.forEach(a=>mx=Math.max(mx,a.lv));
+    const prow=pa.map(a=>`<div class="job"><span class="bd b${a.lv}">${LV[a.lv]}</span><b>${esc(a.loc)}</b><span class="note">강도 예측</span><span class="why">${esc(a.t)}</span></div>`).join("");
+    if(jobs.length||pa.length)cnt[mx]++;
+    return `<div class="day"><div class="d">${nice(d).replace(" (","<small>(")}</small><span class="hz">${fcType(d)}</span></div><div><div class="wx">${noFc?'<span>예보 미입력</span>':wxChips(x,fc)}</div>${prow}${rows||(prow?"":'<div class="note">예정 작업 없음</div>')}${jobs.length?`<button data-go="${d}">브리핑 보기</button>`:""}</div></div>`}).join("")
+   +(out.length?`<div class="off"><b>예보 범위 밖 작업 ${out.length}일</b><div class="note">${out.map(nice).join(", ")} · 기상청 예보는 오늘부터 최대 10일 뒤까지만 나와서, 예보가 발표되면 자동으로 판정돼요.</div></div>`:"");
+  document.getElementById("sum").innerHTML=`<div><b>${jobDates().length}일</b>예보 기간 내 공정</div><div><b style="color:var(--l3)">${cnt[3]}일</b>위험 (작업중지 검토)</div><div><b style="color:var(--l2)">${cnt[2]}일</b>경고</div><div><b>${cnt[1]}일</b>주의</div>`;
+}
+
+function opts(sel,v){return W.map(([k,n])=>`<option value="${k}"${k===sel?" selected":""}>${n}</option>`).join("")}
+function renderPlan(){
+  document.getElementById("schB").innerHTML=S.sch.map((r,i)=>`<tr><td><input type="date" data-i="${i}" data-k="date" value="${esc(r.date)}"></td><td><select data-i="${i}" data-k="work">${opts(r.work)}</select></td><td><input data-i="${i}" data-k="loc" value="${esc(r.loc)}" placeholder="예: 3층 슬래브"></td><td class="x"><button data-del="${i}" aria-label="삭제">✕</button></td></tr>`).join("")||'<tr><td colspan="4" class="note">작업을 추가하세요.</td></tr>';
+  const F=["tavg","feel","tmin","rain","wind","snow","mfeel","mwind"];
+  document.getElementById("fcB").innerHTML=hzDates().map(d=>{const fc=S.fc[d]||{};return `<tr><td>${nice(d)}<div class="note">${fcType(d)}</div></td>${F.map(f=>`<td><input type="number" step="0.1" inputmode="decimal" data-d="${d}" data-f="${f}" value="${fc[f]??""}"></td>`).join("")}</tr>`}).join("");
+}
+
+function brief(date,jobs,x,langs){
+  const all=jobs.map(j=>({j,g:judge(j.work,x)}));const lv=Math.max(0,...all.map(a=>a.g.lv),...(date?pourAlerts(date).map(a=>a.lv):[]));
+  const hits=[];const seen=new Set();all.forEach(a=>a.g.hits.forEach(h=>{if(!seen.has(h.r)){seen.add(h.r);hits.push(h)}}));hits.sort((a,b)=>b.l-a.l);
+  const wk=jobs.map(j=>WN[j.work]).join(", ");const locs=[...new Set(jobs.map(j=>j.loc).filter(Boolean))].join(", ");
+  const hz=[...new Set([...hits.map(h=>h.r.hz),...jobs.map(j=>BASE[j.work])])];
+  const ck=[...new Set(hits.flatMap(h=>h.r.ck))].concat(["작업 전 개인보호구(안전모·안전대·안전화) 착용 확인"]);
+  const pa=date?pourAlerts(date):[];
+  const pre=[...pa.map(a=>a.loc+": "+a.t),...new Set(hits.filter(h=>h.l>=2).map(h=>h.r.pre))];
+  if(pa.length)hz.unshift("강도 미달 콘크리트 위 하중·해체에 따른 붕괴");
+  const wxs=`체감 ${x.feel??"-"}℃, 최저 ${x.tmin??"-"}℃, 강수 ${x.rain??"-"}mm, 순간풍속 ${x.wind??"-"}m/s${x.snow?`, 적설 ${x.snow}cm`:""}`;
+  const keys=hits.slice(0,3).map(h=>KT[h.r.k]);
+  const ko=`안녕하십니까. ${date?nice(date)+" ":"오늘 "}${locs?locs+"에서 ":""}${wk} 작업이 있습니다.\n오늘 날씨는 ${wxs}${x.meas?" (현장 실측 반영)":""}입니다.\n오늘 가장 주의할 위험은 ${hz.slice(0,3).join(", ")}입니다.\n${keys.length?keys.map((k,i)=>(i+1)+". "+k.ko).join("\n"):"특별한 기상 위험은 없지만 기본 안전수칙을 지킵시다."}\n이상이 있으면 즉시 작업을 멈추고 관리자에게 알려 주십시오. 오늘도 무사고!`;
+  const fos=langs.map(lang=>{const H=HEAD[lang];const wn=jobs.map(j=>WT[lang][WI[j.work]]).join(", ");
+    return{lang,t:`${H[0]}: ${wn}\n${H[1]}:\n${keys.length?keys.map((k,i)=>(i+1)+". "+k[lang]).join("\n"):"-"}\n${H[2]}`}});
+  const html=`<div class="sheet"><div class="sh"><span class="bd b${lv}" style="float:right">${LV[lv]}</span><b>${date?nice(date):"빠른 브리핑"}</b>${esc(locs)} · ${esc(wk)}<div class="wx" style="margin:8px 0 0">${wxChips(x,date?S.fc[date]:null)}</div></div><div class="sb">
+   ${pre.length?`<h4>사전 조치 (전날까지)</h4><ul>${pre.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:""}
+   <h4>위험요인</h4><ul>${hz.map(h=>`<li>${esc(h)}</li>`).join("")}</ul>
+   <h4>안전 체크리스트</h4><ul class="ck">${ck.map((c,i)=>`<li><label><input type="checkbox">${esc(c)}</label></li>`).join("")}</ul>
+   <h4>TBM 낭독문</h4><div class="tbm">${esc(ko)}</div>${fos.map(f=>`<div class="tbm t2" lang="${f.lang}"><b>${esc(LANG[f.lang])}</b>${esc(f.t)}</div>`).join("")}</div></div>`;
+  return{html,text:[ko,...fos.map(f=>"["+LANG[f.lang]+"]\n"+f.t)].join("\n\n")};
+}
+let lastText="";
+function renderBrief(pref){
+  const sel=document.getElementById("bDate");const ds=jobDates();const cur=pref||sel.value||ds[0];
+  sel.innerHTML=ds.map(d=>`<option value="${d}"${d===cur?" selected":""}>${nice(d)}</option>`).join("");
+  const out=document.getElementById("bOut");
+  if(!ds.length){out.innerHTML='<div class="empty">공정표에 작업이 있어야 브리핑을 만들 수 있어요.</div>';lastText="";return}
+  const d=sel.value;const b=brief(d,S.sch.filter(r=>r.date===d),eff(S.fc[d]),picked("bLang"));out.innerHTML=b.html;lastText=b.text;
+}
+const QC=[["heat","폭염",{feel:35}],["cold","한파",{tmin:-8}],["snow","폭설",{snow:5,tmin:-2}],["rain","장마·호우",{rain:40}],["wind","강풍",{wind:12}]];
+function renderQuick(){
+  const ws=[...document.querySelectorAll("#qW input:checked")].map(i=>i.value);const cs=[...document.querySelectorAll("#qC input:checked")].map(i=>i.value);
+  const x={feel:28,tmin:10,rain:0,wind:3,snow:0,meas:false};QC.forEach(([k,,v])=>{if(cs.includes(k))Object.assign(x,v)});
+  const out=document.getElementById("qOut");if(!ws.length){out.innerHTML='<div class="empty">공종을 하나 이상 고르세요.</div>';return}
+  out.innerHTML=brief(null,ws.map(w=>({work:w,loc:""})),x,picked("qLang")).html;
+}
+/* ===== 붕괴 예방: 강도 예측 ===== */
+const CEM={opc:["보통 포틀랜드",0.25],early:["조강 포틀랜드",0.20],blend:["혼합(슬래그·플라이애시)",0.38]};
+const PART={h:"슬래브·보 밑면(수평)",v:"벽·기둥·보 옆면(수직)"};
+const need=p=>p.part==="h"?Math.max(14,p.fck*2/3):5;
+const fOf=(te,p)=>te<=0?0:p.fck*Math.exp(CEM[p.cem][1]*(1-Math.sqrt(28/te)));
+const addD=(k,n)=>{const d=pd(k);d.setDate(d.getDate()+n);return ymd(d)};
+const tavgOf=k=>{const f=S.fc[k];if(!f)return null;const a=num(f.tavg);if(a!=null)return a;const hi=num(f.feel),lo=num(f.tmin);return hi!=null&&lo!=null?(hi+lo)/2:null};
+function simulate(p){
+  const today=ymd(new Date());const req=need(p);const pts=[];let te=0,k=p.pour,reach=null,frost=null,lastT=null,assumed=false,f=0;
+  for(let i=0;i<60&&k;i++){
+    let T=null,src="";
+    const m=p.log.find(r=>r.date===k);
+    if(m&&k<today){T=num(m.t);src="실측"}
+    else{const a=tavgOf(k);if(a!=null&&k>=today){T=a+num(p.boost||0);src="예보"}}
+    if(T==null){if(k<today&&m==null&&lastT!=null){T=lastT;src="가정"}else if(lastT!=null){T=lastT;src="가정";assumed=true}else{T=10;src="가정";assumed=true}}
+    lastT=T;
+    if(T<0&&f<5&&!frost)frost=k;
+    te+=Math.max(T+10,0)/30;f=fOf(te,p);
+    pts.push({d:k,i:i+1,T,src,f});
+    if(reach==null&&f>=req)reach=k;
+    if(reach&&i>=Math.max(pts.findIndex(q=>q.d===reach)+3,(dIdx(p.strip||today)-dIdx(p.pour))+2))break;
+    k=addD(k,1);
+  }
+  const now=[...pts].reverse().find(q=>q.d<today);
+  return{pts,reach,req,now:now?now.f:0,frost,assumed};
+}
+function pourStatus(p,r){
+  const out=[];
+  if(p.strip){if(!r.reach||p.strip<r.reach)out.push({lv:3,d:p.strip,t:`동바리·거푸집 해체 금지: ${nice(p.strip)} 해체 예정이지만 기준 ${r.req.toFixed(1)} MPa 도달은 ${r.reach?nice(r.reach):"예측 범위 밖"} 예상`});
+    else out.push({lv:0,d:p.strip,t:`${nice(p.strip)} 해체 예정: 그 전(${nice(r.reach)})에 기준 강도 도달 예상`})}
+  if(p.part==="h"&&p.upper){if(!r.reach||p.upper<r.reach)out.push({lv:2,d:p.upper,t:`상부층 타설(${nice(p.upper)}) 때 이 층은 기준 강도 미달 예상: 하부 동바리 존치·추가 지지 검토`})}
+  if(r.frost)out.push({lv:3,d:r.frost,t:`${nice(r.frost)} `+"초기 동해 우려: 5 MPa에 도달하기 전에 콘크리트 온도가 0℃ 아래로 내려감 → 보온 양생 강화"});
+  return out;
+}
+function pourAlerts(date){const a=[];for(const p of S.pours){const r=simulate(p);for(const s of pourStatus(p,r))if(s.d===date&&s.lv>0)a.push({lv:s.lv,loc:p.name,t:s.t})}return a}
+function chart(svg,p,r){
+  const W=svg.clientWidth||600,H=svg.clientHeight||260,L=38,R=12,T=12,B=28;const pts=r.pts;if(!pts.length){svg.innerHTML="";return}
+  const n=Math.max(pts.length,dIdx(p.strip||p.pour)-dIdx(p.pour)+2);const ymax=Math.max(p.fck,r.req*1.25);
+  const X=i=>L+(W-L-R)*(i/n),Y=v=>T+(H-T-B)*(1-v/ymax);const today=ymd(new Date());
+  const past=pts.filter(q=>q.d<today),fut=pts.filter(q=>q.d>=today);
+  const line=a=>a.map((q,j)=>(j?"L":"M")+X(q.i).toFixed(1)+" "+Y(q.f).toFixed(1)).join("");
+  const p0=`M${X(0)} ${Y(0)}`;
+  const pastD=past.length?p0+line(past).replace(/^M/,"L"):"";
+  const futD=fut.length?(past.length?`M${X(past.at(-1).i)} ${Y(past.at(-1).f)}`:p0)+line(fut).replace(/^M/,"L"):"";
+  const ticks=[0,Math.round(r.req),Math.round(p.fck)].filter((v,i,a)=>a.indexOf(v)===i);
+  const vx=(k,c,lab)=>{const i=dIdx(k)-dIdx(p.pour);if(i<0||i>n)return"";const x=X(i);return`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="${c}" stroke-width="2" stroke-dasharray="4 4"/><text x="${Math.min(x+4,W-60)}" y="${T+12}" font-size="12" fill="${c}">${lab}</text>`};
+  svg.innerHTML=`<g font-size="12" fill="currentColor">${ticks.map(v=>`<text x="${L-6}" y="${Y(v)+4}" text-anchor="end" opacity=".7">${v}</text><line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/>`).join("")}
+   <text x="${L}" y="${H-8}" opacity=".7">타설</text><text x="${W-R}" y="${H-8}" text-anchor="end" opacity=".7">+${n}일</text></g>
+   <line x1="${L}" x2="${W-R}" y1="${Y(r.req)}" y2="${Y(r.req)}" stroke="#e0322b" stroke-width="2"/>
+   <text x="${W-R}" y="${Y(r.req)-6}" text-anchor="end" font-size="12" fill="#e0322b">해체 기준 ${r.req.toFixed(1)} MPa</text>
+   ${vx(today,"currentColor","오늘")}${p.strip?vx(p.strip,"#ff8a00","해체 예정"):""}
+   <path d="${pastD}" fill="none" stroke="currentColor" stroke-width="3"/>
+   <path d="${futD}" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="7 5" opacity=".8"/>`;
+}
+function renderPour(){
+  const box=document.getElementById("pours");
+  if(!S.pours.length){box.innerHTML='<div class="empty">타설 부위를 추가하거나 위의 샘플을 불러오세요.</div>';return}
+  box.innerHTML=S.pours.map((p,i)=>{const r=simulate(p);const st=pourStatus(p,r);const worst=Math.max(0,...st.map(x=>x.lv));
+    const cls=worst>=3?"bad":worst==2?"warn":"ok";
+    const msg=st.filter(x=>x.lv>0).map(x=>x.t).join(" / ")||(p.strip?st[0].t:"해체 예정일을 넣으면 안전 여부를 판정해요.");
+    const logTxt=p.log.map(r=>r.date+","+r.t).join("\n");
+    return `<div class="pc"><div class="ph"><b>${esc(p.name)}</b><span class="bd b${worst}">${LV[worst]}</span></div>
+     <div class="pmsg ${cls}">${esc(msg)}</div>
+     <div class="pg"><div><small>현재 추정 강도</small><strong>${r.now.toFixed(1)} MPa</strong></div>
+      <div class="${r.now>=r.req?"ok":"warn"}"><small>해체 기준 (${PART[p.part].split("(")[0]})</small><strong>${r.req.toFixed(1)} MPa</strong></div>
+      <div class="${cls}"><small>기준 도달 예상일</small><strong>${r.reach?nice(r.reach).replace(/ \(.+\)/,""):"범위 밖"}</strong></div>
+      <div><small>해체 예정일</small><strong>${p.strip?nice(p.strip).replace(/ \(.+\)/,""):"-"}</strong></div></div>
+     <div class="lg2"><span><i></i>센서 실측 기반</span><span><i style="border-top-style:dashed"></i>예보 기반 예측</span>${r.assumed?"<span>· 예보가 없는 날은 마지막 기온이 이어진다고 가정</span>":""}</div>
+     <div class="fig"><svg data-ch="${i}" role="img" aria-label="${esc(p.name)} 강도 발현 예측 그래프"></svg></div>
+     <div class="pin">
+      <label>부위 이름<input data-p="${i}" data-k="name" value="${esc(p.name)}"></label>
+      <label>부재 구분<select data-p="${i}" data-k="part">${Object.entries(PART).map(([k,n])=>`<option value="${k}"${k===p.part?" selected":""}>${n}</option>`).join("")}</select></label>
+      <label>설계기준강도 f<sub>ck</sub>(MPa)<input type="number" data-p="${i}" data-k="fck" value="${p.fck}"></label>
+      <label>시멘트<select data-p="${i}" data-k="cem">${Object.entries(CEM).map(([k,[n]])=>`<option value="${k}"${k===p.cem?" selected":""}>${n}</option>`).join("")}</select></label>
+      <label>타설일<input type="date" data-p="${i}" data-k="pour" value="${p.pour}"></label>
+      <label>해체 예정일<input type="date" data-p="${i}" data-k="strip" value="${p.strip||""}"></label>
+      ${p.part==="h"?`<label>상부층 타설 예정일<input type="date" data-p="${i}" data-k="upper" value="${p.upper||""}"></label>`:""}
+      <label>보온 보정(℃, 예보 기온에 더함)<input type="number" step="0.5" data-p="${i}" data-k="boost" value="${p.boost}"></label>
+     </div>
+     <details class="pd"><summary>센서 온도 기록 (날짜,일평균 콘크리트 온도)</summary>
+      <textarea data-p="${i}" data-k="log" aria-label="센서 온도 기록">${esc(logTxt)}</textarea>
+      <div class="row" style="margin:8px 0 0"><label class="note" style="align-self:center"><input type="file" data-pf="${i}" accept=".csv,text/csv" style="min-height:0;width:auto;border:0"> ESP32 CSV 불러오기 (시각,온도 → 일평균으로 자동 변환)</label><button data-pdel="${i}">이 부위 삭제</button></div>
+     </details></div>`}).join("");
+  box.querySelectorAll("svg[data-ch]").forEach(svg=>{const i=+svg.dataset.ch;const draw=()=>chart(svg,S.pours[i],simulate(S.pours[i]));draw();const ro=new ResizeObserver(draw);ro.observe(svg)});
+}
+function parseLog(tx){const by={};tx.split(/\r?\n/).forEach(l=>{const c=l.split(",").map(x=>x.trim());if(c.length<2)return;const m=c[0].match(/(\d{4}-\d{2}-\d{2})/);const t=parseFloat(c[c.length-1]);if(m&&!isNaN(t)){(by[m[1]]=by[m[1]]||[]).push(t)}});
+  return Object.keys(by).sort().map(d=>({date:d,t:Math.round(by[d].reduce((a,b)=>a+b,0)/by[d].length*10)/10}))}
+function samplePours(kind){const t=ymd(new Date());
+  if(kind==="w")return[
+   {name:"3층 슬래브",part:"h",fck:24,cem:"opc",pour:addD(t,-3),strip:addD(t,2),upper:addD(t,4),boost:3,log:[{date:addD(t,-3),t:8},{date:addD(t,-2),t:4},{date:addD(t,-1),t:3}]},
+   {name:"3층 벽체",part:"v",fck:24,cem:"opc",pour:addD(t,-2),strip:addD(t,1),upper:"",boost:3,log:[{date:addD(t,-2),t:9},{date:addD(t,-1),t:6}]}];
+  return[{name:"1층 슬래브",part:"h",fck:24,cem:"opc",pour:addD(t,-2),strip:addD(t,2),upper:addD(t,5),boost:0,log:[{date:addD(t,-2),t:30},{date:addD(t,-1),t:29}]}];
+}
+function renderAll(){renderRisk();renderPour();renderPlan();renderBrief();renderQuick()}
+
+function route(){const v=(location.hash||"#risk").slice(1);const ok=["risk","pour","plan","brief","quick"].includes(v)?v:"risk";
+  document.querySelectorAll("section.v").forEach(s=>s.classList.toggle("on",s.id==="v-"+ok));
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===ok));}
+window.addEventListener("hashchange",route);
+
+const lo=Object.entries(LANG).map(([k,n])=>`<label><input type="checkbox" value="${k}"${k==="zh"||k==="vi"?" checked":""}>${n}</label>`).join("");
+document.getElementById("bLang").innerHTML=lo;document.getElementById("qLang").innerHTML=lo;
+document.getElementById("qW").innerHTML=W.map(([k,n],i)=>`<label><input type="checkbox" value="${k}"${i===3?" checked":""}>${n}</label>`).join("");
+document.getElementById("qC").innerHTML=QC.map(([k,n],i)=>`<label><input type="checkbox" value="${k}"${i===3?" checked":""}>${n}</label>`).join("");
+document.getElementById("v-quick").addEventListener("change",renderQuick);
+document.getElementById("bDate").addEventListener("change",()=>renderBrief());
+document.getElementById("bLang").addEventListener("change",()=>renderBrief());
+document.getElementById("days").addEventListener("click",e=>{const d=e.target.dataset.go;if(d){renderBrief(d);location.hash="#brief";scrollTo(0,0)}});
+document.getElementById("schB").addEventListener("change",e=>{const t=e.target,i=t.dataset.i;if(i==null)return;S.sch[i][t.dataset.k]=t.value;if(t.dataset.k==="date"&&t.value&&!S.fc[t.value])S.fc[t.value]={};save();renderAll()});
+document.getElementById("schB").addEventListener("click",e=>{const i=e.target.dataset.del;if(i!=null){S.sch.splice(+i,1);save();renderAll()}});
+document.getElementById("fcB").addEventListener("change",e=>{const t=e.target;if(!t.dataset.d)return;(S.fc[t.dataset.d]=S.fc[t.dataset.d]||{})[t.dataset.f]=t.value===""?null:Number(t.value);save();renderRisk();renderBrief()});
+document.getElementById("addS").addEventListener("click",()=>{const ds=dates();let d=new Date();if(ds.length){d=pd(ds[ds.length-1]);d.setDate(d.getDate()+1)}const k=ymd(d);S.sch.push({date:k,work:"rebar",loc:""});S.fc[k]=S.fc[k]||{};save();renderAll()});
+function picked(id){return [...document.querySelectorAll("#"+id+" input:checked")].map(i=>i.value)}
+const flash=(b,m)=>{const o=b.textContent;b.textContent=m;setTimeout(()=>b.textContent=o,1500)};
+const copy=(b,t)=>{if(!t)return;navigator.clipboard.writeText(t).then(()=>flash(b,"복사됨"),()=>flash(b,"복사 실패"))};
+document.getElementById("cpB").addEventListener("click",e=>copy(e.currentTarget,lastText));
+document.getElementById("cpS").addEventListener("click",e=>copy(e.currentTarget,"날짜,공종,위치\n"+S.sch.map(r=>[r.date,WN[r.work],r.loc].join(",")).join("\n")));
+document.getElementById("fS").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.text().then(tx=>{const inv=Object.fromEntries(W.map(([k,n])=>[n,k]));const rows=tx.split(/\r?\n/).map(l=>l.split(",").map(s=>s.trim())).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r[0]));
+  rows.forEach(r=>{const w=inv[r[1]]||(WN[r[1]]?r[1]:null);if(w){S.sch.push({date:r[0],work:w,loc:r[2]||""});S.fc[r[0]]=S.fc[r[0]]||{}}});S.sample="";save();renderAll();e.target.value=""})});
+document.getElementById("sW").addEventListener("click",()=>sample("w"));
+document.getElementById("sS").addEventListener("click",()=>sample("s"));
+document.getElementById("clr").addEventListener("click",()=>{S={sch:[],fc:{},pours:[],sample:""};save();renderAll()});
+const pb=document.getElementById("pours");
+pb.addEventListener("change",e=>{const t=e.target;
+  if(t.dataset.pf!=null){const f=t.files[0];if(!f)return;f.text().then(tx=>{const L=parseLog(tx);const p=S.pours[+t.dataset.pf];const keep=p.log.filter(r=>!L.some(q=>q.date===r.date));p.log=[...keep,...L].sort((a,b)=>a.date<b.date?-1:1);save();renderAll()});return}
+  const i=t.dataset.p;if(i==null)return;const p=S.pours[+i];const k=t.dataset.k;
+  if(k==="log")p.log=parseLog(t.value);else if(k==="fck"||k==="boost")p[k]=t.value===""?0:Number(t.value);else p[k]=t.value;
+  save();renderAll()});
+pb.addEventListener("click",e=>{const i=e.target.dataset.pdel;if(i!=null){S.pours.splice(+i,1);save();renderAll()}});
+document.getElementById("addP").addEventListener("click",()=>{const t=ymd(new Date());S.pours.push({name:"새 타설 부위",part:"h",fck:24,cem:"opc",pour:t,strip:addD(t,5),upper:"",boost:0,log:[]});save();renderAll()});
+
+route();if(load())renderAll();else sample("w");
+}
+</script>
+</body>
+</html>
