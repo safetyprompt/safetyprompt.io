@@ -78,7 +78,6 @@ const how = document.getElementById("how"), btn = document.getElementById("insta
 let deferred = null;
 
 if (standalone) location.replace("app.html");
-try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; btn.textContent = "앱 설치하기"; });
 addEventListener("appinstalled", () => { deferred = null; btn.style.display = "none"; how.classList.remove("on"); document.getElementById("installed").style.display = "block"; });
@@ -101,5 +100,6 @@ btn.addEventListener("click", async () => {
 });
 if (isIOS && !isInApp) document.getElementById("installDesc").textContent = "iPhone은 Safari의 [공유 → 홈 화면에 추가]로 설치해요. 버튼을 누르면 방법이 나와요.";
 </script>
+<script src="update.js"></script>
 </body>
 </html>

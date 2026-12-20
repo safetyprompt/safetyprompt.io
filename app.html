@@ -52,11 +52,12 @@ nav a{border-bottom-width:3px}
 </style>
 <header><div class="wrap">
   <div><a class="back" href="index.html">← 소개 페이지</a><a class="back" id="instLink" href="start.html" style="margin-left:16px">⤓ 앱 설치</a><h1>Safety Prompt</h1><p>공정표 × 기상예보 × 콘크리트 온도 → 붕괴·기상재해 사전 경보와 TBM 브리핑</p></div>
-  <div class="acts"><button id="sW">겨울 샘플</button><button id="sS">여름 샘플</button><button id="clr">비우기</button></div>
+  <div class="acts"><details class="exm"><summary>예시 보기</summary><div class="exl"><button id="sW">겨울 현장 예시</button><button id="sS">여름 현장 예시</button></div></details><button id="clr">새로 시작</button></div>
 </div></header>
 <nav><div class="wrap">
   <a href="#risk" data-v="risk">위험 일정</a><a href="#pour" data-v="pour">붕괴 예방·강도</a><a href="#plan" data-v="plan">공정표·예보 입력</a><a href="#brief" data-v="brief">TBM 브리핑</a><a href="#quick" data-v="quick">빠른 브리핑</a>
 </div></nav>
+<div id="exBar" class="exbar" hidden><div class="wrap"><span id="exTxt">지금은 예시 화면이에요. 여기서 바꾼 내용은 저장되지 않아요.</span><button id="exBack" class="pri">내 현장으로 돌아가기</button></div></div>
 
 <style>
 main{padding-block:22px 60px}
@@ -101,8 +102,8 @@ h3{font-size:19px;margin:22px 0 2px}
   <h2>공정표와 기상예보 입력</h2>
   <p class="note">값을 바꾸면 위험 일정이 바로 다시 계산돼요. 입력한 내용은 이 브라우저에 저장돼요.</p>
   <h3>① 공정표</h3>
-  <div class="tw"><table><thead><tr><th>날짜</th><th>공종</th><th>작업 위치</th><th></th></tr></thead><tbody id="schB"></tbody></table></div>
-  <div class="row"><button id="addS">+ 작업 추가</button><button id="cpS">CSV 복사</button><label class="note" style="align-self:center"><input type="file" id="fS" accept=".csv,text/csv" style="min-height:0;width:auto;border:0"> CSV 불러오기 (날짜,공종,위치)</label></div>
+  <div class="tw"><table class="schT"><thead><tr><th>날짜</th><th>공종</th><th>작업 위치</th><th></th></tr></thead><tbody id="schB"></tbody></table></div>
+  <div class="row"><button id="addS">+ 작업 1줄 추가</button><button id="addS5">+ 5줄 추가</button><button id="cpS">CSV 복사</button><label class="note" style="align-self:center"><input type="file" id="fS" accept=".csv,text/csv" style="min-height:0;width:auto;border:0"> CSV 불러오기 (날짜,공종,위치)</label></div>
   <h3>② 기상예보 + 현장 실측</h3>
   <div id="kmaBox" class="note" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px" hidden></div>
   <p class="note">체감온도·풍속을 측정기로 잰 값이 있으면 ‘실측’ 칸에 넣으세요. 예보와 실측 중 더 위험한 값으로 판정해요.</p>
@@ -242,7 +243,8 @@ finish:{ko:"춥거나 비 오면 마감 품질이 무너집니다. 관리자와 
 const WI=Object.fromEntries(W.map(([k],i)=>[k,i]));
 
 let S={sch:[],fc:{},pours:[],sample:""};
-const save=()=>{try{localStorage.setItem("sp3",JSON.stringify(S))}catch(e){}};
+let EX=false,MY=null;
+const save=()=>{if(EX)return;try{localStorage.setItem("sp3",JSON.stringify(S))}catch(e){}};
 const load=()=>{try{const v=JSON.parse(localStorage.getItem("sp3"));if(v&&v.sch){S=v;S.pours=S.pours||[]}return !!(v&&v.sch)}catch(e){return false}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -274,7 +276,7 @@ const hzDates=()=>{const t=new Date();return Array.from({length:HZ+1},(_,i)=>{co
 const dIdx=k=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((pd(k)-t)/864e5)};
 const inHz=k=>{const i=dIdx(k);return i>=0&&i<=HZ};
 const fcType=k=>{const i=dIdx(k);return i<=4?"단기예보":i<=7?"중기예보(오전·오후)":"중기예보(하루 단위)"};
-const dates=()=>[...new Set(S.sch.map(r=>r.date).filter(Boolean))].sort();
+const dates=()=>[...new Set(S.sch.filter(r=>r.work).map(r=>r.date).filter(Boolean))].sort();
 const jobDates=()=>dates().filter(inHz);
 function eff(fc){fc=fc||{};const f=num(fc.feel),mf=num(fc.mfeel),w=num(fc.wind),mw=num(fc.mwind);
   return{feel:mf!=null?Math.max(f??-99,mf):f,tmin:num(fc.tmin),rain:num(fc.rain),wind:mw!=null?Math.max(w??0,mw):w,snow:num(fc.snow),meas:mf!=null||mw!=null};}
@@ -286,9 +288,9 @@ const wxChips=(x,fc)=>{const a=[];const m=(v,mv,u,lab)=>a.push(`<span${mv!=null?
 function renderRisk(){
   const ds=hzDates();const box=document.getElementById("days");const out=dates().filter(d=>!inHz(d));
   document.getElementById("smpNote").textContent=S.sample?`샘플 데이터: ${S.sample}. 공정표·예보 입력 탭에서 직접 바꿀 수 있어요.`:"";
-  if(!S.sch.length){box.innerHTML='<div class="empty">공정표가 비어 있어요. 위의 샘플을 불러오거나 ‘공정표·예보 입력’에서 작업을 추가하세요.</div>';document.getElementById("sum").innerHTML="";return}
+  if(!S.sch.some(r=>r.work&&r.date)){box.innerHTML='<div class="empty">아직 입력한 공정이 없어요.<br>‘공정표·예보 입력’ 탭에서 빈칸에 날짜·공종·위치를 적어 주세요.<br><a href="#plan">공정표 입력하러 가기 →</a><br><span class="note">어떻게 쓰는지 보고 싶으면 위의 ‘예시 보기’를 눌러요.</span></div>';document.getElementById("sum").innerHTML="";return}
   const cnt=[0,0,0,0];
-  box.innerHTML=ds.map(d=>{const fc=S.fc[d];const x=eff(fc);const jobs=S.sch.filter(r=>r.date===d);let mx=0;const noFc=!fc||Object.values(fc).every(v=>v==null||v==="");
+  box.innerHTML=ds.map(d=>{const fc=S.fc[d];const x=eff(fc);const jobs=S.sch.filter(r=>r.date===d&&r.work);let mx=0;const noFc=!fc||Object.values(fc).every(v=>v==null||v==="");
     const rows=jobs.map(j=>{const g=judge(j.work,x);mx=Math.max(mx,g.lv);const why=g.hits.length?g.hits.slice(0,2).map(h=>h.r.t+": "+h.r.hz).join(" · "):"특이 기상 위험 없음";
       return `<div class="job"><span class="bd b${g.lv}">${LV[g.lv]}</span><b>${esc(WN[j.work]||j.work)}</b><span class="note">${esc(j.loc)}</span><span class="why">${esc(why)}</span></div>`}).join("");
     const pa=pourAlerts(d);pa.forEach(a=>mx=Math.max(mx,a.lv));
@@ -299,7 +301,7 @@ function renderRisk(){
   document.getElementById("sum").innerHTML=`<div><b>${jobDates().length}일</b>예보 기간 내 공정</div><div><b style="color:var(--l3)">${cnt[3]}일</b>위험 (작업중지 검토)</div><div><b style="color:var(--l2)">${cnt[2]}일</b>경고</div><div><b>${cnt[1]}일</b>주의</div>`;
 }
 
-function opts(sel,v){return W.map(([k,n])=>`<option value="${k}"${k===sel?" selected":""}>${n}</option>`).join("")}
+function opts(sel,v){return `<option value=""${sel?"":" selected"}>공종 선택</option>`+W.map(([k,n])=>`<option value="${k}"${k===sel?" selected":""}>${n}</option>`).join("")}
 function renderPlan(){
   document.getElementById("schB").innerHTML=S.sch.map((r,i)=>`<tr><td><input type="date" data-i="${i}" data-k="date" value="${esc(r.date)}"></td><td><select data-i="${i}" data-k="work">${opts(r.work)}</select></td><td><input data-i="${i}" data-k="loc" value="${esc(r.loc)}" placeholder="예: 3층 슬래브"></td><td class="x"><button data-del="${i}" aria-label="삭제">✕</button></td></tr>`).join("")||'<tr><td colspan="4" class="note">작업을 추가하세요.</td></tr>';
   const F=["tavg","feel","tmin","rain","wind","snow","mfeel","mwind"];
@@ -333,7 +335,7 @@ function renderBrief(pref){
   sel.innerHTML=ds.map(d=>`<option value="${d}"${d===cur?" selected":""}>${nice(d)}</option>`).join("");
   const out=document.getElementById("bOut");
   if(!ds.length){out.innerHTML='<div class="empty">공정표에 작업이 있어야 브리핑을 만들 수 있어요.</div>';lastText="";return}
-  const d=sel.value;const b=brief(d,S.sch.filter(r=>r.date===d),eff(S.fc[d]),picked("bLang"));out.innerHTML=b.html;lastText=b.text;
+  const d=sel.value;const b=brief(d,S.sch.filter(r=>r.date===d&&r.work),eff(S.fc[d]),picked("bLang"));out.innerHTML=b.html;lastText=b.text;
 }
 const QC=[["heat","폭염",{feel:35}],["cold","한파",{tmin:-8}],["snow","폭설",{snow:5,tmin:-2}],["rain","장마·호우",{rain:40}],["wind","강풍",{wind:12}]];
 function renderQuick(){
@@ -398,7 +400,7 @@ function chart(svg,p,r){
 }
 function renderPour(){
   const box=document.getElementById("pours");
-  if(!S.pours.length){box.innerHTML='<div class="empty">타설 부위를 추가하거나 위의 샘플을 불러오세요.</div>';return}
+  if(!S.pours.length){box.innerHTML='<div class="empty">아직 타설 부위가 없어요. 아래 ‘+ 타설 부위 추가’를 눌러 직접 입력하거나, 위의 ‘예시 보기’로 예시를 볼 수 있어요.</div>';return}
   box.innerHTML=S.pours.map((p,i)=>{const r=simulate(p);const st=pourStatus(p,r);const worst=Math.max(0,...st.map(x=>x.lv));
     const cls=worst>=3?"bad":worst==2?"warn":"ok";
     const msg=st.filter(x=>x.lv>0).map(x=>x.t).join(" / ")||(p.strip?st[0].t:"해체 예정일을 넣으면 안전 여부를 판정해요.");
@@ -453,7 +455,9 @@ document.getElementById("days").addEventListener("click",e=>{const d=e.target.da
 document.getElementById("schB").addEventListener("change",e=>{const t=e.target,i=t.dataset.i;if(i==null)return;S.sch[i][t.dataset.k]=t.value;if(t.dataset.k==="date"&&t.value&&!S.fc[t.value])S.fc[t.value]={};save();renderAll()});
 document.getElementById("schB").addEventListener("click",e=>{const i=e.target.dataset.del;if(i!=null){S.sch.splice(+i,1);save();renderAll()}});
 document.getElementById("fcB").addEventListener("change",e=>{const t=e.target;if(!t.dataset.d)return;(S.fc[t.dataset.d]=S.fc[t.dataset.d]||{})[t.dataset.f]=t.value===""?null:Number(t.value);save();renderRisk();renderBrief()});
-document.getElementById("addS").addEventListener("click",()=>{const ds=dates();let d=new Date();if(ds.length){d=pd(ds[ds.length-1]);d.setDate(d.getDate()+1)}const k=ymd(d);S.sch.push({date:k,work:"rebar",loc:""});S.fc[k]=S.fc[k]||{};save();renderAll()});
+function addRows(n){for(let i=0;i<n;i++){const last=S.sch.map(r=>r.date).filter(Boolean).sort().pop();let d=new Date();if(last){d=pd(last);d.setDate(d.getDate()+1)}const k=ymd(d);S.sch.push({date:k,work:"",loc:""});S.fc[k]=S.fc[k]||{}}save();renderAll()}
+document.getElementById("addS").addEventListener("click",()=>addRows(1));
+document.getElementById("addS5").addEventListener("click",()=>addRows(5));
 function picked(id){return [...document.querySelectorAll("#"+id+" input:checked")].map(i=>i.value)}
 const flash=(b,m)=>{const o=b.textContent;b.textContent=m;setTimeout(()=>b.textContent=o,1500)};
 const copy=(b,t)=>{if(!t)return;navigator.clipboard.writeText(t).then(()=>flash(b,"복사됨"),()=>flash(b,"복사 실패"))};
@@ -461,9 +465,13 @@ document.getElementById("cpB").addEventListener("click",e=>copy(e.currentTarget,
 document.getElementById("cpS").addEventListener("click",e=>copy(e.currentTarget,"날짜,공종,위치\n"+S.sch.map(r=>[r.date,WN[r.work],r.loc].join(",")).join("\n")));
 document.getElementById("fS").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.text().then(tx=>{const inv=Object.fromEntries(W.map(([k,n])=>[n,k]));const rows=tx.split(/\r?\n/).map(l=>l.split(",").map(s=>s.trim())).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r[0]));
   rows.forEach(r=>{const w=inv[r[1]]||(WN[r[1]]?r[1]:null);if(w){S.sch.push({date:r[0],work:w,loc:r[2]||""});S.fc[r[0]]=S.fc[r[0]]||{}}});S.sample="";save();renderAll();e.target.value=""})});
-document.getElementById("sW").addEventListener("click",()=>sample("w"));
-document.getElementById("sS").addEventListener("click",()=>sample("s"));
-document.getElementById("clr").addEventListener("click",()=>{S={sch:[],fc:{},pours:[],sample:""};save();renderAll()});
+function blank(){const S0={sch:[],fc:{},pours:[],sample:""};const t=new Date();for(let i=0;i<3;i++){const d=new Date(t);d.setDate(t.getDate()+i);S0.sch.push({date:ymd(d),work:"",loc:""})}return S0}
+function exBar(){document.getElementById("exBar").hidden=!EX;document.body.classList.toggle("exmode",EX);const c=document.getElementById("clr");c.hidden=EX}
+function showEx(kind){if(!EX)MY=S;EX=true;sample(kind);document.getElementById("exTxt").textContent=`지금은 예시 화면이에요 (${S.sample}). 여기서 바꾼 내용은 저장되지 않아요.`;exBar();const d=document.querySelector("details.exm");if(d)d.open=false}
+document.getElementById("sW").addEventListener("click",()=>showEx("w"));
+document.getElementById("sS").addEventListener("click",()=>showEx("s"));
+document.getElementById("exBack").addEventListener("click",()=>{S=MY||blank();EX=false;exBar();renderAll();scrollTo(0,0)});
+document.getElementById("clr").addEventListener("click",e=>{const b=e.currentTarget;if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="정말 지울까요? 한 번 더 누르기";setTimeout(()=>{b.dataset.arm="";b.textContent="새로 시작"},3000);return}b.dataset.arm="";b.textContent="새로 시작";S=blank();save();renderAll();location.hash="#plan"});
 const pb=document.getElementById("pours");
 pb.addEventListener("change",e=>{const t=e.target;
   if(t.dataset.pf!=null){const f=t.files[0];if(!f)return;f.text().then(tx=>{const L=parseLog(tx);const p=S.pours[+t.dataset.pf];const keep=p.log.filter(r=>!L.some(q=>q.date===r.date));p.log=[...keep,...L].sort((a,b)=>a.date<b.date?-1:1);save();renderAll()});return}
@@ -473,11 +481,11 @@ pb.addEventListener("change",e=>{const t=e.target;
 pb.addEventListener("click",e=>{const i=e.target.dataset.pdel;if(i!=null){S.pours.splice(+i,1);save();renderAll()}});
 document.getElementById("addP").addEventListener("click",()=>{const t=ymd(new Date());S.pours.push({name:"새 타설 부위",part:"h",fck:24,cem:"opc",pour:t,strip:addD(t,5),upper:"",boost:0,log:[]});save();renderAll()});
 
-route();if(load())renderAll();else sample("w");
+route();if(!load())S=blank();save();renderAll();exBar();
 /* ===== 기상청 예보 자동 반영 (forecast.json: GitHub Actions가 매일 갱신) ===== */
 let KMA=null,KR=[];
 const kreg=()=>{const id=S.kmaRegion||(()=>{try{return localStorage.getItem("spRegion")}catch(e){return null}})();return KR.find(r=>r.id===id)||KR[0]};
-function applyKMA(over){const r=kreg();if(!r||!r.days)return 0;let n=0;
+function applyKMA(over){if(EX)return 0;const r=kreg();if(!r||!r.days)return 0;let n=0;
   for(const d of r.days){const f=S.fc[d.date]=S.fc[d.date]||{};
     const v={tavg:d.tavg,feel:d.tmax,tmin:d.tmin,rain:d.rain,snow:d.snow};
     for(const k in v){if(v[k]==null)continue;if(over||f[k]==null||f[k]===""){if(f[k]!==v[k])n++;f[k]=v[k]}}}
@@ -492,6 +500,62 @@ fetch("forecast.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():nu
 }
 </script>
 <script>try{if(matchMedia("(display-mode: standalone)").matches||navigator.standalone){const l=document.getElementById("instLink");if(l)l.remove()}}catch(e){}</script>
-<script>try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}</script>
+<style>
+/* 간격 넓힘 (앱 설치 화면 가독성) */
+body{line-height:1.7}
+main{padding-block:28px 80px}
+h2{margin:0 0 10px}
+h3{margin:34px 0 8px}
+.note{line-height:1.7}
+section.v>p.note{margin:0 0 14px}
+nav a{padding:16px 16px 14px}
+.sum{gap:14px;margin:18px 0 26px}
+.sum div{padding:14px 16px}
+.day{padding:24px 0;gap:8px 24px;border-top:1px solid var(--line)}
+.day+.day{border-top:1px solid color-mix(in srgb,var(--line) 70%,var(--mut))}
+.job{gap:8px 12px;padding:10px 0}
+.job+.job{border-top:1px dashed var(--line)}
+.wx{gap:8px!important;margin-bottom:10px}
+th,td{padding:12px 8px}
+td input,td select{min-height:46px}
+.row{gap:10px;margin:14px 0 36px}
+.sb{padding:8px 22px 24px}
+.sb h4{margin:26px 0 10px}
+.sb li{margin:6px 0}
+.ck label{padding:8px 0}
+.tbm{padding:18px 20px;line-height:1.8}
+.bar{gap:14px;margin:16px 0 24px}
+.qk{gap:10px;margin:12px 0 20px}
+.empty{padding:36px 24px;line-height:2}
+.empty a{font-weight:700;color:var(--y)}
+.off{margin-top:30px;padding:18px 20px}
+#kmaBox{padding:14px 16px!important;line-height:1.8}
+#pours>*+*{margin-top:22px}
+.exm{position:relative}
+.exm summary{list-style:none;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border:1px solid #4a4f56;border-radius:8px;cursor:pointer;font-weight:600}
+.exm summary::-webkit-details-marker{display:none}
+.exm summary::after{content:"▾";margin-left:6px}
+.exl{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--char);border:1px solid #4a4f56;border-radius:10px;min-width:180px}
+.exl button{width:100%}
+.exbar{background:#FFF4D6;color:#3a2a00;border-bottom:1px solid #f0d58a}
+.exbar .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding-block:12px}
+.exbar button{min-height:40px}
+</style>
+<style>
+body.exmode #smpNote{display:none}
+#fcB td:first-child{min-width:120px;white-space:nowrap}
+#fcB td:first-child .note{white-space:normal}
+#fcB input{min-width:64px}
+.exbar+main{padding-top:20px}
+@media(max-width:640px){
+ .schT{min-width:0}
+ .schT thead{display:none}
+ .schT tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}
+ .schT td{border:0;padding:0}
+ .schT td:nth-child(3){grid-column:1/3;grid-row:2}
+ .schT td.x{grid-column:3;grid-row:1/3;align-self:center}
+}
+</style>
+<script src="update.js"></script>
 </body>
 </html>

@@ -55,9 +55,9 @@ def vilage_base(now):
     return y.strftime("%Y%m%d"), "2300"
 
 def mid_base(now):
-    t = now - timedelta(minutes=30)
+    # 2026-11-12 상세 중기예보 시행 이후 중기예보 통보문은 하루 1번(18시) 발표
+    t = now - timedelta(minutes=40)
     if t.hour >= 18: return t.strftime("%Y%m%d") + "1800"
-    if t.hour >= 6: return t.strftime("%Y%m%d") + "0600"
     return (t - timedelta(days=1)).strftime("%Y%m%d") + "1800"
 
 def num(v):
@@ -114,6 +114,11 @@ def short_term(k, now, NX, NY):
 
 def mid_term(k, now, MID_TA_REG, MID_LAND_REG):
     tm = mid_base(now)
+    try:
+        get(f"{BASE}/MidFcstInfoService/getMidTa?serviceKey={k}&pageNo=1&numOfRows=1&dataType=JSON&regId={MID_TA_REG}&tmFc={tm}")
+    except RuntimeError as e:
+        if "NO_DATA" not in str(e): raise
+        tm = (now - timedelta(minutes=40)).strftime("%Y%m%d") + "0600"
     ta = get(f"{BASE}/MidFcstInfoService/getMidTa?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&regId={MID_TA_REG}&tmFc={tm}")
     ld = get(f"{BASE}/MidFcstInfoService/getMidLandFcst?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&regId={MID_LAND_REG}&tmFc={tm}")
     ta = ta[0] if ta else {}; ld = ld[0] if ld else {}
