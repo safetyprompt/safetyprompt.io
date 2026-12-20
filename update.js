@@ -19,7 +19,8 @@
 .upbox b{display:block;font-size:19px;margin-bottom:4px}
 .upbox p{margin:0 0 18px;color:#5d5d5d;font-size:14px}
 .upbtn{display:flex;gap:10px}.upbtn button{flex:1;min-height:48px;border-radius:10px;font:700 16px/1 "IBM Plex Sans KR",sans-serif;cursor:pointer;border:1px solid #d5d7db;background:#fff;color:#151515}
-.upbtn .y{background:#3D7BFF;border-color:#3D7BFF;color:#fff}`;
+.upbtn .y{background:#3D7BFF;border-color:#3D7BFF;color:#fff}
+.uptoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#17191C;color:#fff;padding:12px 18px;border-radius:10px;font:600 14px/1.4 "IBM Plex Sans KR",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}`;
     document.head.appendChild(s);
   }
 
@@ -43,18 +44,37 @@
     bg.querySelector(".y").focus();
   }
 
-  async function check() {
-    try {
-      const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
-      if (!r.ok) return;
-      const j = await r.json(); const v = j && j.version; if (!v) return;
-      const cur = get(KEY);
-      if (!cur) { set(KEY, v); return; }            // 처음 설치: 현재 버전으로 기록
-      if (cur === v || sget(SKIP) === v) return;
-      ask(v, j.built || "");
-    } catch (e) {}
+  function toast(msg) {
+    css(); const d = document.createElement("div"); d.className = "uptoast"; d.textContent = msg;
+    document.body.appendChild(d); setTimeout(() => d.remove(), 3500);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check); else check();
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+  async function check(manual) {
+    try {
+      const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) { if (manual) toast("지금은 버전을 확인할 수 없어요."); return; }
+      const j = await r.json(); const v = j && j.version; if (!v) return;
+      const cur = get(KEY);
+      if (!cur) {                                   // 처음 설치: 현재 버전으로 기록
+        set(KEY, v);
+        if (manual) toast("최신 버전이에요. (" + (j.built || v) + ")");
+        return;
+      }
+      if (cur === v) { if (manual) toast("최신 버전이에요. (" + (j.built || v) + ")"); return; }
+      if (!manual && sget(SKIP) === v) return;
+      ask(v, j.built || "");
+    } catch (e) { if (manual) toast("지금은 버전을 확인할 수 없어요."); }
+  }
+  window.spCheckUpdate = () => check(true);
+
+  const auto = () => check(false);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", auto); else auto();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") auto(); });
+  window.addEventListener("pageshow", e => { if (e.persisted) auto(); });
+  window.addEventListener("focus", auto);
+  setInterval(() => { if (document.visibilityState === "visible") auto(); }, 5 * 60 * 1000);
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("[data-upcheck]");
+    if (a) { e.preventDefault(); check(true); }
+  });
 })();
