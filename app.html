@@ -286,7 +286,7 @@ const wxChips=(x,fc)=>{const a=[];const m=(v,mv,u,lab)=>a.push(`<span${mv!=null?
   m(x.feel,num(fc&&fc.mfeel),"℃","체감");a.push(`<span>최저 ${x.tmin??"-"}℃</span>`);a.push(`<span>강수 ${x.rain??"-"}mm</span>`);m(x.wind,num(fc&&fc.mwind),"m/s","순간풍속");if(x.snow)a.push(`<span>적설 ${x.snow}cm</span>`);return a.join("")};
 
 function renderRisk(){
-  const ds=hzDates();const box=document.getElementById("days");const out=dates().filter(d=>!inHz(d));
+  const ds=hzDates();const box=document.getElementById("days");const T0=ymd(new Date());const out=dates().filter(d=>!inHz(d)&&d>T0);const past=dates().filter(d=>!inHz(d)&&d<T0);
   document.getElementById("smpNote").textContent=S.sample?`샘플 데이터: ${S.sample}. 공정표·예보 입력 탭에서 직접 바꿀 수 있어요.`:"";
   if(!S.sch.some(r=>r.work&&r.date)){box.innerHTML='<div class="empty">아직 입력한 공정이 없어요.<br>‘공정표·예보 입력’ 탭에서 빈칸에 날짜·공종·위치를 적어 주세요.<br><a href="#plan">공정표 입력하러 가기 →</a><br><span class="note">어떻게 쓰는지 보고 싶으면 위의 ‘예시 보기’를 눌러요.</span></div>';document.getElementById("sum").innerHTML="";return}
   const cnt=[0,0,0,0];
@@ -297,7 +297,7 @@ function renderRisk(){
     const prow=pa.map(a=>`<div class="job"><span class="bd b${a.lv}">${LV[a.lv]}</span><b>${esc(a.loc)}</b><span class="note">강도 예측</span><span class="why">${esc(a.t)}</span></div>`).join("");
     if(jobs.length||pa.length)cnt[mx]++;
     return `<div class="day"><div class="d">${nice(d).replace(" (","<small>(")}</small><span class="hz">${fcType(d)}</span></div><div><div class="wx">${noFc?'<span>예보 미입력</span>':wxChips(x,fc)}</div>${prow}${rows||(prow?"":'<div class="note">예정 작업 없음</div>')}${jobs.length?`<button data-go="${d}">브리핑 보기</button>`:""}</div></div>`}).join("")
-   +(out.length?`<div class="off"><b>예보 범위 밖 작업 ${out.length}일</b><div class="note">${out.map(nice).join(", ")} · 기상청 예보는 오늘부터 최대 10일 뒤까지만 나와서, 예보가 발표되면 자동으로 판정돼요.</div></div>`:"");
+   +(past.length?`<div class="off"><b>지난 일정 ${past.length}일</b><div class="note">${past.map(nice).join(", ")} · 이미 지난 날짜라 위험 판정에서 뺐어요. 공정표·예보 입력 탭에서 지우거나 날짜를 바꿀 수 있어요.</div></div>`:"")+(out.length?`<div class="off"><b>예보 범위 밖 작업 ${out.length}일</b><div class="note">${out.map(nice).join(", ")} · 기상청 예보는 오늘부터 최대 10일 뒤까지만 나와서, 예보가 발표되면 자동으로 판정돼요.</div></div>`:"");
   document.getElementById("sum").innerHTML=`<div><b>${jobDates().length}일</b>예보 기간 내 공정</div><div><b style="color:var(--l3)">${cnt[3]}일</b>위험 (작업중지 검토)</div><div><b style="color:var(--l2)">${cnt[2]}일</b>경고</div><div><b>${cnt[1]}일</b>주의</div>`;
 }
 
@@ -543,6 +543,13 @@ td input,td select{min-height:46px}
 </style>
 <style>
 body.exmode #smpNote{display:none}
+/* 탭 메뉴와 각 화면 제목 사이 간격 */
+main.wrap>section.v{padding-top:34px}
+main.wrap>section.v>h2{margin-bottom:14px}
+/* 예시 보기 목록이 화면 밖으로 나가지 않게 */
+.exl{left:0;right:auto;max-width:calc(100vw - 28px)}
+@media(min-width:720px){.exl{left:auto;right:0}}
+.exl button{white-space:normal;text-align:left}
 #fcB td:first-child{min-width:120px;white-space:nowrap}
 #fcB td:first-child .note{white-space:normal}
 #fcB input{min-width:64px}

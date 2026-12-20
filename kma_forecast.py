@@ -2,7 +2,7 @@
 출처: 기상청 단기예보 조회서비스·중기예보 조회서비스 (공공데이터포털, 공공누리 제1유형)
 필요: 저장소 Secret KMA_KEY = 공공데이터포털 일반 인증키
 """
-import json, os, sys, urllib.parse, urllib.request
+import json, os, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
@@ -20,12 +20,32 @@ BASE = "https://apis.data.go.kr/1360000"
 def key():
     k = os.environ.get("KMA_KEY", "").strip()
     if not k: return None
+    if k.lower().startswith("servicekey="): k = k.split("=", 1)[1]
+    k = k.strip().strip('"').strip("'")
+    print(f"KMA_KEY 길이 {len(k)}자, 형태: {'Encoding' if '%' in k else 'Decoding'}")
     return k if "%" in k else urllib.parse.quote(k, safe="")
 
-def get(url):
+def get(url, tries=3):
+    import time
+    for i in range(tries):
+        try:
+            return _get(url)
+        except RuntimeError:
+            raise
+        except Exception:
+            if i == tries - 1: raise
+            time.sleep(3 * (i + 1))
+
+def _get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "SafetyPrompt/1.0"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        txt = r.read().decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            txt = r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        import re
+        m = re.search(r'"?(errMsg|returnAuthMsg|resultMsg)"?\s*[:>]\s*"?([^"<,}]+)', body)
+        raise RuntimeError(f"HTTP {e.code} {m.group(2).strip() if m else body[:120].strip()}")
     try:
         j = json.loads(txt)
     except Exception:
@@ -46,9 +66,9 @@ def vilage_base(now):
     return y.strftime("%Y%m%d"), "2300"
 
 def mid_base(now):
-    t = now - timedelta(minutes=30)
+    # 2026-11-12 상세 중기예보 시행 이후 중기예보 통보문은 하루 1번(18시) 발표
+    t = now - timedelta(minutes=40)
     if t.hour >= 18: return t.strftime("%Y%m%d") + "1800"
-    if t.hour >= 6: return t.strftime("%Y%m%d") + "0600"
     return (t - timedelta(days=1)).strftime("%Y%m%d") + "1800"
 
 def num(v):
@@ -105,6 +125,11 @@ def short_term(k, now, NX, NY):
 
 def mid_term(k, now, MID_TA_REG, MID_LAND_REG):
     tm = mid_base(now)
+    try:
+        get(f"{BASE}/MidFcstInfoService/getMidTa?serviceKey={k}&pageNo=1&numOfRows=1&dataType=JSON&regId={MID_TA_REG}&tmFc={tm}")
+    except RuntimeError as e:
+        if "NO_DATA" not in str(e): raise
+        tm = (now - timedelta(minutes=40)).strftime("%Y%m%d") + "0600"
     ta = get(f"{BASE}/MidFcstInfoService/getMidTa?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&regId={MID_TA_REG}&tmFc={tm}")
     ld = get(f"{BASE}/MidFcstInfoService/getMidLandFcst?serviceKey={k}&pageNo=1&numOfRows=10&dataType=JSON&regId={MID_LAND_REG}&tmFc={tm}")
     ta = ta[0] if ta else {}; ld = ld[0] if ld else {}
@@ -143,7 +168,13 @@ def one(k, now, reg, prev):
         except Exception as e:
             r["errors"].append(f"중기예보: {e}")
         try:
-            o, r["short_issued"] = short_term(k, now, nx, ny); days.update(o)
+            o, r["short_issued"] = short_term(k, now, nx, ny)
+            td = now.strftime("%Y%m%d")
+            for d, v in o.items():
+                # 단기예보 마지막 날처럼 몇 시간치만 있는 날은 중기예보가 있으면 중기예보를 씁니다
+                if not v["full"] and d != td and (v["tmin"] == v["tmax"] or v["wx"] is None):
+                    continue
+                days[d] = v
         except Exception as e:
             r["errors"].append(f"단기예보: {e}")
     today = now.strftime("%Y%m%d")
